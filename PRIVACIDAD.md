@@ -33,4 +33,4 @@ Esos servicios ven también tu dirección IP y aplican sus propias condiciones.
 
 ## Borrar tus datos
 
-En el móvil, desinstala la app. En el PC, ejecuta `desactivar_palmadas.bat` y borra la carpeta de Nimbo.
+En el móvil, desinstala la app. En el PC, desinstala Nimbo desde Windows y di que sí cuando pregunte por tus datos. Si lo pusiste sin instalador, ejecuta `desactivar_palmadas.bat` y borra su carpeta.

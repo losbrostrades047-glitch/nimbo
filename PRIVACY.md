@@ -33,4 +33,4 @@ Those services also see your IP address and apply their own terms.
 
 ## Deleting your data
 
-On the phone, uninstall the app. On the PC, run `desactivar_palmadas.bat` and delete the Nimbo folder.
+On the phone, uninstall the app. On the PC, uninstall Nimbo from Windows and say yes when it asks about your data. If you set it up without the installer, run `desactivar_palmadas.bat` and delete its folder.

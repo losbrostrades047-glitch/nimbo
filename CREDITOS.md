@@ -7,6 +7,7 @@
 | Voz `en_GB-northern_english_male-medium` | De [piper-voices](https://huggingface.co/rhasspy/piper-voices), entrenada con [OpenSLR 83](https://www.openslr.org/83/) (Google) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) (reconoce palmadas), convertido a ONNX | Google | [Apache 2.0](licencias/Apache-2.0.txt) |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Microsoft | MIT |
+| [Python](https://www.python.org), incluido en el instalador de Windows | Python Software Foundation | [PSF](https://docs.python.org/3/license.html) |
 | [NumPy](https://numpy.org) | NumPy Developers | BSD-3-Clause |
 
 Las demás librerías de `requirements.txt` se descargan al instalar, cada una con su licencia.

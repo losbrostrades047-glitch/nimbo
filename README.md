@@ -16,20 +16,33 @@ A voice assistant for Windows and Android with an animated sphere. Free, open so
 
 ## Install on Windows
 
-You need Windows 10 or 11, Google Chrome and [Python 3.13, 64-bit](https://www.python.org/downloads/windows/) (keep the default options).
+### [⬇ Download Nimbo for Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup.exe)
 
-1. Press **Code**, then **Download ZIP**, and unzip it into a folder of yours, such as Documents.
-2. Open `instalar.bat`. It asks for your language, downloads the libraries and the voice, and leaves a **Nimbo** shortcut on the desktop. If Windows shows a warning, choose *More info*, *Run anyway*.
-3. Open **Nimbo**. The first time it asks for your name, your city and an AI key.
+1. Open the file you downloaded.
+2. Choose your language and press **Next** until it finishes.
+3. Nimbo opens on its own and asks for your name and city.
 
-**About the AI key.** Direct commands work without one; talking about anything needs it. It is free at [Groq](https://console.groq.com/keys), and Google Gemini and OpenRouter keys work too. Paste it in *Settings, General, Intelligence*: it is stored encrypted on your PC.
+Everything it needs is included: no Python or anything else to install. If Google Chrome is missing, the installer offers to add it. Windows 10 or 11, 64-bit.
+
+> If Windows says it “protected your PC”, press **More info**, then **Run anyway**. It appears because the installer has no paid signature.
 
 ## Install on Android
 
-1. Download `Nimbo.apk` from **Releases** and open it on the phone (Android 8 or later). Allow installing from that source.
-2. Choose your language and press *Use on this phone*, or *Connect to my PC*.
+### [⬇ Download Nimbo for Android](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo.apk)
 
-To connect it, open `permitir_movil.bat` on the PC once, then *Settings* on the PC to get the pairing code. Both must be on the same Wi‑Fi. Away from home, a private network such as Tailscale works.
+1. Open the file on your phone and allow installing it.
+2. Choose your language and press **Use on this phone**.
+
+Android 8 or later. To use it together with your PC, see [Connect the phone](#connect-the-phone-to-the-pc).
+
+## Talk about anything
+
+Alarms, lists, music, weather and news work straight away. To chat about anything, Nimbo needs a free key:
+
+1. Create it at [Groq](https://console.groq.com/keys).
+2. Paste it in Nimbo, in *Settings, General, Intelligence* (on the phone, *Settings*).
+
+Google Gemini and OpenRouter keys work too. The key is stored encrypted.
 
 ## What you can say
 
@@ -46,11 +59,21 @@ Say “What can you do?” for more. Email, calendar, YouTube figures, games and
 
 ## Change the language
 
-In *Settings*, **Language**, on the PC or the phone. For the local English or Spanish voice, open `instalar.bat` again and choose that language. The others use the voices of Windows, Chrome or the phone.
+In *Settings*, **Language**, on the PC or the phone. English and Spanish have their own voice. The others use the voices of Windows, Chrome or the phone.
 
 “Nimbo, wake up” needs the Windows speech recogniser for your language (*Windows Settings, Time & language, Speech*). If yours is not available, open `entrenar_voz.bat` and it learns the phrase from your own voice.
 
+## Connect the phone to the PC
+
+1. On the PC, open the Nimbo folder (paste `%LOCALAPPDATA%\Programs\Nimbo` in File Explorer) and run `permitir_movil.bat` once.
+2. In Nimbo on the PC, open *Settings* and get the pairing code.
+3. In the phone app, press *Connect to my PC* and type it.
+
+Both must be on the same Wi‑Fi. Away from home, a private network such as Tailscale works.
+
 ## Optional files
+
+They are in the Nimbo folder, `%LOCALAPPDATA%\Programs\Nimbo`.
 
 | File | What it does |
 |---|---|
@@ -62,7 +85,6 @@ In *Settings*, **Language**, on the PC or the phone. For the local English or Sp
 
 | Problem | Solution |
 |---|---|
-| “Python is missing” | Install the 64-bit version from python.org and open `instalar.bat` again |
 | It does not hear you | Allow the microphone in Chrome and in *Windows Settings, Privacy, Microphone* |
 | It misses “Nimbo, wake up” | Two claps are more reliable. Or open `entrenar_voz.bat` so it learns your voice |
 | It only answers direct commands | The AI key is missing or wrong: *Settings, General, Intelligence* |
@@ -70,6 +92,7 @@ In *Settings*, **Language**, on the PC or the phone. For the local English or Sp
 
 ## For developers
 
+- Without the installer: Python 3.13 64-bit, download the code and open `instalar.bat`. The installer is built with `instalador/crear.py` and Inno Setup.
 - PC: `server.py` (Python standard library and Piper) and `nimbo-hud.html`. Tests: `.venv\Scripts\python -X utf8 pruebas.py`.
 - Languages: `idiomas.tsv` holds every text, one column per language, and `ordenes.tsv` the English commands. Corrections are welcome.
 - Android: `movil/construir.py` builds the app with the official tools, without Gradle. It expects a JDK in `.herramientas-android/jdk`, the *build-tools* in `.herramientas-android/build` and the platform in `.herramientas-android/plataforma`. The first time it creates a signature in `.movil`: keep it, you cannot update the app without it.

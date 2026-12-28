@@ -19,3 +19,5 @@ voces/*.onnx
 *.apk
 *.idsig
 __pycache__/
+.herramientas-instalador/
+*.exe
