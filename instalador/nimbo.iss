@@ -4,7 +4,7 @@ AppId={{6B0C2F4E-3C1D-4B7A-9E55-4E696D626F01}
 AppName=Nimbo
 AppVersion=1.0
 AppPublisher=Nimbo
-AppPublisherURL=https://github.com/losbrostrades047-glitch/nimbo
+AppPublisherURL=https://github.com/losbrostrades047-glitch/nimbo-voice-assistant
 DefaultDirName={localappdata}\Programs\Nimbo
 PrivilegesRequired=lowest
 #ifndef Corto

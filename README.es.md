@@ -1,4 +1,4 @@
-# Nimbo
+# Nimbo Voice Assistant
 
 [English](README.md) · **Español**
 
@@ -16,7 +16,7 @@ Asistente de voz para Windows y Android con una esfera animada. Gratis, de códi
 
 ## Instalar en Windows
 
-### [⬇ Descargar Nimbo para Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-64bits.exe)
+### [⬇ Descargar Nimbo para Windows](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo-Setup-64bits.exe)
 
 1. Abre el archivo descargado.
 2. Elige tu idioma y pulsa **Siguiente** hasta el final.
@@ -24,13 +24,13 @@ Asistente de voz para Windows y Android con una esfera animada. Gratis, de códi
 
 Lleva todo lo necesario dentro: no hay que instalar Python ni nada más. Si falta Google Chrome, el instalador te ofrece ponerlo. Windows 10 u 11 de 64 bits, que es lo normal.
 
-**¿Tu PC es de 32 bits?** Usa [la versión de 32 bits](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-32bits.exe). Hace lo mismo, pero habla con las voces de Windows y Chrome y distingue algo peor las palmadas. Se mira en *Configuración, Sistema, Información, Tipo de sistema*.
+**¿Tu PC es de 32 bits?** Usa [la versión de 32 bits](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo-Setup-32bits.exe). Hace lo mismo, pero habla con las voces de Windows y Chrome y distingue algo peor las palmadas. Se mira en *Configuración, Sistema, Información, Tipo de sistema*.
 
 > Si Windows dice que «protegió su PC», pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el instalador no lleva una firma de pago.
 
 ## Instalar en Android
 
-### [⬇ Descargar Nimbo para Android](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo.apk)
+### [⬇ Descargar Nimbo para Android](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo.apk)
 
 1. Abre el archivo en el móvil y permite instalarlo.
 2. Elige tu idioma y pulsa **Usar en este móvil**.

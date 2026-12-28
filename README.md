@@ -1,4 +1,4 @@
-# Nimbo
+# Nimbo Voice Assistant
 
 **English** · [Español](README.es.md)
 
@@ -16,7 +16,7 @@ A voice assistant for Windows and Android with an animated sphere. Free, open so
 
 ## Install on Windows
 
-### [⬇ Download Nimbo for Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-64bits.exe)
+### [⬇ Download Nimbo for Windows](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo-Setup-64bits.exe)
 
 1. Open the file you downloaded.
 2. Choose your language and press **Next** until it finishes.
@@ -24,13 +24,13 @@ A voice assistant for Windows and Android with an animated sphere. Free, open so
 
 Everything it needs is included: no Python or anything else to install. If Google Chrome is missing, the installer offers to add it. Windows 10 or 11, 64-bit, which is the usual one.
 
-**Is your PC 32-bit?** Use [the 32-bit version](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-32bits.exe). It does the same, but speaks with the Windows and Chrome voices and is slightly worse at telling claps apart. Check it in *Settings, System, About, System type*.
+**Is your PC 32-bit?** Use [the 32-bit version](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo-Setup-32bits.exe). It does the same, but speaks with the Windows and Chrome voices and is slightly worse at telling claps apart. Check it in *Settings, System, About, System type*.
 
 > If Windows says it “protected your PC”, press **More info**, then **Run anyway**. It appears because the installer has no paid signature.
 
 ## Install on Android
 
-### [⬇ Download Nimbo for Android](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo.apk)
+### [⬇ Download Nimbo for Android](https://github.com/losbrostrades047-glitch/nimbo-voice-assistant/releases/latest/download/Nimbo.apk)
 
 1. Open the file on your phone and allow installing it.
 2. Choose your language and press **Use on this phone**.
