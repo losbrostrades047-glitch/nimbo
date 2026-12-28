@@ -16,7 +16,7 @@ A voice assistant for Windows and Android with an animated sphere. Free, open so
 
 ## Install on Windows
 
-### [⬇ Download Nimbo for Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup.exe)
+### [⬇ Download Nimbo for Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-64bits.exe)
 
 1. Open the file you downloaded.
 2. Choose your language and press **Next** until it finishes.

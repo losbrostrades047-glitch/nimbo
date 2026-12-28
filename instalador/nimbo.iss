@@ -18,7 +18,7 @@ DisableReadyPage=yes
 #ifdef Corto
 OutputBaseFilename=Nimbo-Setup-32bits
 #else
-OutputBaseFilename=Nimbo-Setup
+OutputBaseFilename=Nimbo-Setup-64bits
 #endif
 SetupIconFile={#Obra}\nimbo.ico
 UninstallDisplayIcon={app}\nimbo.ico

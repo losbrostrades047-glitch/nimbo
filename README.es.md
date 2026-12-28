@@ -16,7 +16,7 @@ Asistente de voz para Windows y Android con una esfera animada. Gratis, de códi
 
 ## Instalar en Windows
 
-### [⬇ Descargar Nimbo para Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup.exe)
+### [⬇ Descargar Nimbo para Windows](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-64bits.exe)
 
 1. Abre el archivo descargado.
 2. Elige tu idioma y pulsa **Siguiente** hasta el final.

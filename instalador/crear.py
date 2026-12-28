@@ -1,4 +1,4 @@
-"""Crea Nimbo-Setup.exe con todo dentro: Python, librerías y voces. No hace falta tener nada instalado para usarlo.
+"""Crea Nimbo-Setup-64bits.exe con todo dentro: Python, librerías y voces. No hace falta tener nada instalado para usarlo.
 
     .venv\\Scripts\\python -X utf8 -B instalador\\crear.py         64 bits
     .venv\\Scripts\\python -X utf8 -B instalador\\crear.py --32    32 bits, sin voz local: onnxruntime y Piper no existen ahí
@@ -47,7 +47,7 @@ def main():
     pth = next(py.glob("python*._pth"))
     pth.write_text(f"{pth.stem}.zip\n.\n..\\Lib\\site-packages\n..\\..\n..\\..\\escucha\n", encoding="utf-8")
     subprocess.run([str(H / "inno" / "ISCC.exe"), "/Qp", *(["/DCorto"] if CORTO else []), f"/DObra={OBRA}", f"/O{RAIZ}", str(RAIZ / "instalador" / "nimbo.iss")], check=True)
-    f = RAIZ / ("Nimbo-Setup-32bits.exe" if CORTO else "Nimbo-Setup.exe")
+    f = RAIZ / ("Nimbo-Setup-32bits.exe" if CORTO else "Nimbo-Setup-64bits.exe")
     print(f"{f.name}: {f.stat().st_size / 1e6:.0f} MB")
 
 
