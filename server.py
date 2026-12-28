@@ -357,7 +357,7 @@ def guardar_nota(ruta="", contenido="", modo="crear", **_):
 
 
 def ruta_chrome():
-    for base in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+    for base in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         exe = Path(os.environ.get(base, "")) / "Google" / "Chrome" / "Application" / "chrome.exe"
         if exe.is_file():
             return str(exe)

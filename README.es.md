@@ -22,7 +22,9 @@ Asistente de voz para Windows y Android con una esfera animada. Gratis, de códi
 2. Elige tu idioma y pulsa **Siguiente** hasta el final.
 3. Nimbo se abre solo y te pide tu nombre y tu ciudad.
 
-Lleva todo lo necesario dentro: no hay que instalar Python ni nada más. Si falta Google Chrome, el instalador te ofrece ponerlo. Windows 10 u 11 de 64 bits.
+Lleva todo lo necesario dentro: no hay que instalar Python ni nada más. Si falta Google Chrome, el instalador te ofrece ponerlo. Windows 10 u 11 de 64 bits, que es lo normal.
+
+**¿Tu PC es de 32 bits?** Usa [la versión de 32 bits](https://github.com/losbrostrades047-glitch/nimbo/releases/latest/download/Nimbo-Setup-32bits.exe). Hace lo mismo, pero habla con las voces de Windows y Chrome y distingue algo peor las palmadas. Se mira en *Configuración, Sistema, Información, Tipo de sistema*.
 
 > Si Windows dice que «protegió su PC», pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el instalador no lleva una firma de pago.
 
@@ -59,7 +61,7 @@ La lista completa está en [GUIA.md](GUIA.md).
 
 ## Cambiar de idioma
 
-En *Ajustes*, **Idioma**, en el PC o en el móvil. El español y el inglés tienen voz propia. Los demás usan las voces de Windows, Chrome o el móvil.
+En *Ajustes*, **Idioma**, en el PC o en el móvil. El español y el inglés tienen voz propia (salvo en la versión de 32 bits). Los demás usan las voces de Windows, Chrome o el móvil.
 
 «Nimbo, despierta» necesita el reconocedor de voz de Windows de tu idioma (*Configuración, Hora e idioma, Voz*). Si no lo hay, abre `entrenar_voz.bat` y aprende la frase con tu propia voz.
 

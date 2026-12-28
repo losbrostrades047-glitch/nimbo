@@ -7,13 +7,19 @@ AppPublisher=Nimbo
 AppPublisherURL=https://github.com/losbrostrades047-glitch/nimbo
 DefaultDirName={localappdata}\Programs\Nimbo
 PrivilegesRequired=lowest
+#ifndef Corto
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 MinVersion=10.0
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 DisableReadyPage=yes
+#ifdef Corto
+OutputBaseFilename=Nimbo-Setup-32bits
+#else
 OutputBaseFilename=Nimbo-Setup
+#endif
 SetupIconFile={#Obra}\nimbo.ico
 UninstallDisplayIcon={app}\nimbo.ico
 UninstallDisplayName=Nimbo
@@ -103,7 +109,7 @@ end;
 
 function HayChrome: Boolean;
 begin
-  Result := FileExists(ExpandConstant('{commonpf64}\Google\Chrome\Application\chrome.exe')) or
+  Result := (IsWin64 and FileExists(ExpandConstant('{commonpf64}\Google\Chrome\Application\chrome.exe'))) or
     FileExists(ExpandConstant('{commonpf32}\Google\Chrome\Application\chrome.exe')) or
     FileExists(ExpandConstant('{localappdata}\Google\Chrome\Application\chrome.exe'));
 end;
@@ -118,7 +124,11 @@ begin
   Result := '';
   CerrarNimbo;
   { La voz necesita las librerías de Visual C++; casi todos los equipos ya las tienen }
+#ifdef Corto
+  PonerVC := False;
+#else
   PonerVC := not FileExists(ExpandConstant('{sys}\msvcp140.dll')) or not FileExists(ExpandConstant('{sys}\msvcp140_1.dll'));
+#endif
   PonerChrome := not HayChrome and (SuppressibleMsgBox(CustomMessage('Chrome'), mbConfirmation, MB_YESNO, IDNO) = IDYES);
   if PonerVC or PonerChrome then
   begin

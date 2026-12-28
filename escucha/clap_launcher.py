@@ -589,7 +589,7 @@ def vigilar(avisar=lambda texto: None):
 
 def abrir_ventana():
     """Nimbo en su propia ventana, sin pestañas ni barra de direcciones."""
-    for base in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+    for base in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         exe = Path(os.environ.get(base, "")) / "Google" / "Chrome" / "Application" / "chrome.exe"
         if exe.is_file():
             antes = ventanas_chrome()
@@ -632,16 +632,16 @@ def ventanas_chrome():
 
 def transparente(ventana, si):
     u = ctypes.WinDLL("user32")
-    u.GetWindowLongPtrW.argtypes, u.GetWindowLongPtrW.restype = [wintypes.HWND, ctypes.c_int], ctypes.c_ssize_t
-    u.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+    u.GetWindowLongW.argtypes, u.GetWindowLongW.restype = [wintypes.HWND, ctypes.c_int], wintypes.LONG
+    u.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.LONG]
     u.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_ubyte, wintypes.DWORD]
-    estilo = u.GetWindowLongPtrW(ventana, -20)
+    estilo = u.GetWindowLongW(ventana, -20)
     if si and not estilo & 0x80000:
-        u.SetWindowLongPtrW(ventana, -20, estilo | 0x80000)
+        u.SetWindowLongW(ventana, -20, estilo | 0x80000)
         u.SetLayeredWindowAttributes(ventana, 0, 0, 2)
     elif not si and estilo & 0x80000:
         u.SetLayeredWindowAttributes(ventana, 0, 255, 2)
-        u.SetWindowLongPtrW(ventana, -20, estilo & ~0x80000)
+        u.SetWindowLongW(ventana, -20, estilo & ~0x80000)
 
 
 def pantalla_completa(antes):
