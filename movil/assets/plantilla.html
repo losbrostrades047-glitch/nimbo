@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:">
+<title>Nimbo</title>
+<style>
+  :root { --luz: 0 212 255; --vivo: 56 249 255; --tenue: 150 234 252; --claro: 214 247 255; --sobre: #02131c; }
+  :root[data-tema="rojo"] { --luz: 255 60 40; --vivo: 255 120 100; --tenue: 255 184 172; --claro: 255 228 222; }
+  :root[data-tema="dorado"] { --luz: 255 170 30; --vivo: 255 200 84; --tenue: 246 214 154; --claro: 255 240 212; }
+  :root[data-tema="verde"] { --luz: 30 230 130; --vivo: 90 255 170; --tenue: 164 240 200; --claro: 220 255 234; }
+  :root[data-tema="violeta"] { --luz: 160 100 255; --vivo: 196 156 255; --tenue: 212 190 252; --claro: 240 230 255; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #02070f; }
+  body { display: flex; flex-direction: column; color: rgb(var(--claro)); font: 16px/1.45 Roboto, system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: rgb(var(--claro)); background: rgb(var(--luz) / .08); border: 1px solid rgb(var(--luz) / .3); border-radius: 12px; min-height: 48px; padding: 0 16px; }
+  button:active { background: rgb(var(--luz) / .25); }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--vivo)); outline-offset: 2px; }
+  button.lleno { background: rgb(var(--vivo)); color: var(--sobre); border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  input { font: inherit; font-size: 17px; width: 100%; min-height: 50px; padding: 0 14px; color: rgb(var(--claro)); background: rgb(var(--luz) / .06); border: 1px solid rgb(var(--luz) / .3); border-radius: 12px; }
+  input::placeholder { color: rgb(var(--tenue) / .6); }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 8px 4px 18px; }
+  header p { flex: 1; font-size: 14px; color: rgb(var(--tenue)); }
+  header p::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #ffb48a; }
+  header p.bien::before { background: rgb(var(--vivo)); box-shadow: 0 0 8px rgb(var(--vivo)); }
+  .icono { width: 48px; padding: 0; border: 0; background: none; }
+
+  #esfera { flex: none; width: 100%; height: 34vh; display: block; transition: height .3s; }
+  body.charla #esfera { height: 22vh; }
+  #charla { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+  #charla > :first-child { margin-top: auto; }
+  .yo { align-self: flex-end; max-width: 85%; padding: 9px 14px; border-radius: 16px 16px 4px 16px; background: rgb(var(--luz) / .16); overflow-wrap: anywhere; }
+  .el.nuevo { animation: subir .3s cubic-bezier(.2, .8, .2, 1); }
+  .el { max-width: 94%; font-size: 17px; overflow-wrap: anywhere; }
+  .el.mal { color: #ffc3a3; }
+  .tarjeta { border: 1px solid rgb(var(--luz) / .25); border-radius: 14px; padding: 12px 14px; background: rgb(var(--luz) / .05); }
+  .tarjeta h2 { font-size: 15px; font-weight: 600; color: rgb(var(--vivo)); margin-bottom: 4px; }
+  .tarjeta ul { list-style: none; padding: 0; }
+  .tarjeta li { padding: 8px 0; border-top: 1px solid rgb(var(--luz) / .12); font-size: 15px; overflow-wrap: anywhere; }
+  .tarjeta li:first-child { border-top: 0; }
+  .tarjeta small { display: block; font-size: 13px; color: rgb(var(--tenue) / .8); }
+  .tarjeta i { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: rgb(var(--vivo)); width: calc(var(--parte) * 100%); }
+  .tarjeta li button { all: unset; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--luz) / .5); }
+  .tarjeta p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; margin: 6px 0 12px; }
+  .tarjeta div { display: flex; gap: 10px; }
+  .tarjeta div button { flex: 1; }
+
+  #ideas { display: flex; gap: 8px; overflow-x: auto; padding: 4px 18px 8px; scrollbar-width: none; flex: none; }
+  #ideas button { flex: none; min-height: 40px; font-size: 14px; border-radius: 20px; }
+  #escribir { flex: none; display: flex; gap: 8px; padding: 2px 14px 10px; }
+  #escribir button { flex: none; width: 50px; padding: 0; }
+
+  nav { flex: none; display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; padding: 6px 6px 10px; border-top: 1px solid rgb(var(--luz) / .16); background: rgb(var(--luz) / .04); }
+  nav [data-vista] { min-height: 52px; padding: 0; border: 0; background: none; border-radius: 14px; font-size: 12px; color: rgb(var(--tenue) / .75); display: grid; gap: 3px; align-content: center; }
+  nav [data-vista][aria-current="true"] { color: rgb(var(--vivo)); }
+  #hablar { width: 64px; height: 64px; margin: -22px auto 0; border-radius: 50%; padding: 0; box-shadow: 0 0 0 6px #02070f; transition: box-shadow .1s; }
+  #hablar svg { width: 28px; height: 28px; }
+  #hablar.oye { box-shadow: 0 0 0 6px #02070f, 0 0 0 calc(10px + var(--nivel, 0) * 20px) rgb(var(--luz) / .35); }
+  body.oye #esfera { height: 46vh; }
+  body.oye .yo.dictando { align-self: center; background: none; text-align: center; font-size: 22px; line-height: 1.3; max-width: 100%; }
+
+  .vista { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 20px; display: flex; flex-direction: column; gap: 22px; }
+  .vista h1 { font-size: 24px; font-weight: 600; }
+  .vista h2 { font-size: 15px; font-weight: 600; color: rgb(var(--tenue)); margin-bottom: 8px; }
+  .vista .fila { display: flex; gap: 10px; }
+  .vista .fila button { flex: 1; }
+  #h-listas { display: grid; gap: 22px; }
+  #h-listas:empty { display: none; }
+  .nota { font-size: 14px; color: rgb(var(--tenue) / .85); }
+  .grande { font-size: 40px; font-weight: 300; line-height: 1.1; }
+  .grande small { font-size: 16px; font-weight: 400; color: rgb(var(--tenue)); margin-left: 6px; }
+  .renglones { list-style: none; padding: 0; }
+  .renglones li { display: flex; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid rgb(var(--luz) / .12); overflow-wrap: anywhere; }
+  .renglones li > span { flex: 1; }
+  .renglones time { color: rgb(var(--vivo)); font-variant-numeric: tabular-nums; min-width: 52px; }
+  .hecho { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; margin: 10px 0; border-radius: 50%; border-width: 2px; position: relative; }
+  .hecho::after { content: ''; position: absolute; inset: -12px; }
+  .hecho.si { background: rgb(var(--vivo)); }
+  .barras { display: flex; align-items: flex-end; gap: 4px; height: 84px; margin-top: 10px; }
+  .barras i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: rgb(var(--luz) / .45); }
+  .barras i.max { background: rgb(var(--vivo)); }
+  .pie { display: flex; justify-content: space-between; font-size: 12px; color: rgb(var(--tenue) / .7); margin-top: 4px; }
+  .medidas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .medidas div { font-size: 14px; color: rgb(var(--tenue)); }
+  .medidas b { float: right; color: rgb(var(--claro)); font-weight: 600; }
+  .medidas i { display: block; clear: both; height: 5px; border-radius: 3px; margin-top: 6px; background: linear-gradient(90deg, rgb(var(--vivo)) var(--v), rgb(var(--luz) / .15) var(--v)); }
+  .medidas .alta i { background: linear-gradient(90deg, #ffb347 var(--v), rgb(var(--luz) / .15) var(--v)); }
+  .suena { font-size: 18px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rejilla button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  input[type=range] { padding: 0; min-height: 40px; accent-color: rgb(var(--vivo)); background: none; border: 0; }
+  .marca { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; border-bottom: 1px solid rgb(var(--luz) / .12); }
+  .marca small { display: block; font-size: 13px; color: rgb(var(--tenue) / .8); }
+  .marca input { flex: none; appearance: none; width: 50px; min-height: 30px; height: 30px; padding: 0; border-radius: 15px; background: rgb(var(--luz) / .12); position: relative; transition: background .2s; }
+  .marca input::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgb(var(--tenue)); transition: transform .2s; }
+  .marca input:checked { background: rgb(var(--vivo)); }
+  .marca input:checked::after { transform: translateX(20px); background: var(--sobre); }
+  .colores { display: flex; gap: 14px; }
+  .colores button { width: 48px; padding: 0; border-radius: 50%; border: 3px solid transparent; background: rgb(var(--m)); background-clip: padding-box; }
+  .colores button[aria-pressed="true"] { border-color: rgb(var(--claro)); }
+  #enLlamada { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 22px 30px; }
+  body.llamada { background: radial-gradient(120% 60% at 50% 26%, rgb(var(--luz) / .17), transparent 70%) #02070f; }
+  body.llamada #cabecera, body.llamada #charla, body.llamada #saludo, body.llamada #ideas, body.llamada #escribir, body.llamada nav, body.llamada .vista { display: none !important; }
+  body.llamada #esfera { height: 42vh; margin-top: 2vh; }
+  #encoger { position: absolute; top: 10px; left: 10px; z-index: 2; }
+  #enLlamada h1 { font-size: 28px; font-weight: 500; }
+  #cuanto { color: rgb(var(--tenue)); font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 22px; }
+  #dichos { flex: 1; min-height: 0; width: 100%; margin: 14px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden; text-align: center;
+    -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+  #dichos p { font-size: 17px; line-height: 1.4; color: rgb(var(--tenue) / .75); overflow-wrap: anywhere; }
+  #dichos p:last-child { font-size: 21px; color: rgb(var(--claro)); }
+  #dichos p.mio, #dichos p.mio:last-child { color: rgb(var(--vivo)); }
+  #teclear { width: 100%; display: flex; gap: 8px; margin-bottom: 16px; }
+  #teclear button { flex: none; }
+  .sonando #esfera { animation: latir 1.6s ease-in-out infinite; }
+  @keyframes latir { 50% { transform: scale(1.06); } }
+  #volver { position: relative; z-index: 3; margin: 8px 14px 0; border-radius: 22px; min-height: 44px; background: #1f9d57; border-color: #1f9d57; color: #fff; flex: none; font-variant-numeric: tabular-nums; }
+  #posponer { margin-bottom: 24px; }
+
+  #bienvenida { flex: 1; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 0 22px 28px; }
+  #bienvenida h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
+  #bienvenida p { color: rgb(var(--tenue)); }
+  #bienvenida label, .campo { font-size: 14px; color: rgb(var(--tenue)); display: grid; gap: 6px; }
+  #saludo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 12px; display: flex; flex-direction: column; justify-content: flex-end; }
+  #saludo h1 { font-size: 28px; font-weight: 600; line-height: 1.2; margin-bottom: 4px; }
+  #saludo p { color: rgb(var(--tenue)); margin-bottom: 16px; }
+  #saludo .rejilla button { min-height: 60px; white-space: normal; text-align: left; line-height: 1.25; padding: 10px 14px; }
+  #conexion { flex: 1; text-align: left; min-height: 40px; padding: 0 4px; border: 0; background: none; font-size: 14px; }
+  .vista, #saludo, #charla { animation: entrar .22s ease-out; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+  .pensando::after { content: '···'; letter-spacing: 3px; animation: latido 1.1s ease-in-out infinite; }
+  @keyframes latido { 50% { opacity: .25; } }
+  .el { user-select: text; -webkit-user-select: text; }
+  button:active { transform: scale(.97); }
+  .vista { gap: 28px; }
+  .vista section > * + * { margin-top: 10px; }
+  .vista select, #bienvenida select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid rgb(var(--luz) / .3); background: #06202c; color: inherit; font: inherit; }
+  .rejilla button[aria-pressed="true"] { background: rgb(var(--vivo)); color: var(--sobre); }
+  #v-pc .rejilla button { white-space: normal; line-height: 1.2; }
+  .pasos { padding-left: 20px; color: rgb(var(--tenue)); font-size: 15px; display: grid; gap: 6px; }
+
+  .mandos { display: flex; justify-content: center; gap: 36px; }
+  #sonando { gap: 84px; }
+  .mandos button { width: 72px; height: 72px; padding: 0; border-radius: 50%; }
+  .mandos svg { width: 30px; height: 30px; }
+  .mandos div { display: grid; gap: 8px; justify-items: center; font-size: 14px; color: rgb(var(--tenue)); }
+  .rojo { background: #e5484d; border-color: #e5484d; color: #fff; }
+  .rojo svg { transform: rotate(135deg); }
+  .verde { background: #1f9d57; border-color: #1f9d57; color: #fff; }
+  .mandos [aria-pressed="true"] { background: rgb(var(--claro)); color: var(--sobre); }
+  #cabecera .derecha { display: flex; gap: 4px; }
+  .renglones .quitar { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: rgb(var(--tenue)); }
+  #visor { position: fixed; inset: 0; z-index: 5; background: #02070f; display: flex; flex-direction: column; }
+  #visor div { flex: 1; overflow: auto; display: flex; }
+  #visor img { width: 100%; margin: auto; display: block; }
+  #visor img.cerca { width: 320%; max-width: none; }
+  #visor .fila { flex: none; overflow: visible; gap: 10px; padding: 12px 18px 20px; }
+  #visor .fila button { flex: 1; }
+
+  #tostada { position: fixed; left: 18px; right: 18px; bottom: 104px; padding: 13px 16px; border-radius: 14px; background: linear-gradient(rgb(var(--luz) / .14), rgb(var(--luz) / .14)), #02070f; border: 1px solid rgb(var(--luz) / .35); z-index: 4; animation: subir .25s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes subir { from { transform: translateY(30px); opacity: 0; } }
+
+  #entrada { flex: 1; overflow-y: auto; padding: 0 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  #entrada h1 { font-size: 26px; font-weight: 600; line-height: 1.2; }
+  #entrada p { color: rgb(var(--tenue)); }
+  #entrada label { font-size: 14px; color: rgb(var(--tenue)); display: grid; gap: 6px; }
+  #entrada [name=codigo] { letter-spacing: .14em; text-transform: uppercase; }
+  #entrada .mal { color: #ffc3a3; }
+  @media (prefers-reduced-motion: reduce) { #tostada, .vista, #saludo, #charla, .sonando #esfera, .el.nuevo { animation: none; } #esfera { transition: none; } }
+</style>
+</head>
+<body>
+<header id="cabecera"><button id="conexion" aria-label="Conexión">Buscando tu PC…</button>
+  <div class="derecha"><button class="icono" id="limpiar" aria-label="Nueva conversación" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="icono" id="callar" aria-label="Callar a Nimbo" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button class="icono" id="llamar" aria-label="Llamar a Nimbo"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg></button></div></header>
+<button id="volver" hidden></button>
+<canvas id="esfera" aria-hidden="true"></canvas>
+<section id="saludo" hidden><h1></h1><p></p><div class="rejilla"></div></section>
+<main id="charla" aria-live="polite"></main>
+<div id="ideas"></div>
+<form id="escribir"><input name="frase" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Escribe a Nimbo" aria-label="Escribe a Nimbo">
+  <button aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+
+<section class="vista" id="v-hoy" hidden>
+  <h1 id="fecha"></h1>
+  <div id="h-tiempo" hidden><p class="grande"></p><p class="nota"></p></div>
+  <div id="h-citas" hidden><h2>Citas de hoy</h2><ul class="renglones"></ul></div>
+  <button id="calendario" hidden>Mostrar el calendario del móvil</button>
+  <div id="h-avisos" hidden><h2>Alarmas y recordatorios</h2><ul class="renglones"></ul></div>
+  <div id="h-listas"></div>
+  <form id="apuntar" class="fila"><input name="que" maxlength="150" autocomplete="off" enterkeyhint="done" placeholder="Añadir una tarea" aria-label="Añadir una tarea"><button style="flex:none">Añadir</button></form>
+  <div id="h-canal" hidden><h2>Tu canal de YouTube</h2><p class="grande"></p><div class="barras" aria-hidden="true"></div><p class="pie"><span></span><span></span></p><p class="nota"></p></div>
+  <p class="nota" id="h-estado" role="status"></p>
+</section>
+
+<section class="vista" id="v-pc" hidden>
+  <h1>Control</h1>
+  <section><h2>Este móvil</h2><div class="rejilla">
+    <button id="linterna" aria-pressed="false">Linterna</button><button data-di="Temporizador de 5 minutos">Temporizador 5 min</button>
+    <button data-escribe="Llama a ">Llamar a alguien</button><button data-escribe="Manda un WhatsApp a ">Escribir WhatsApp</button>
+    <button data-escribe="Recuérdame ">Recordatorio</button><button data-escribe="Llévame a ">Cómo llegar</button></div></section>
+  <section id="sinPC" hidden><h2>Tu PC</h2><p class="nota"></p><button class="lleno" data-conectar>Conectar con mi PC</button></section>
+  <div id="conPC" style="display:contents">
+  <h2 style="margin-bottom:-18px">Tu PC</h2>
+  <div class="medidas" id="medidas"></div>
+  <div><h2>Música</h2><p class="suena" id="suena">Mirando qué suena…</p>
+    <div class="fila">
+      <button data-pc="anterior" aria-label="Canción anterior"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+      <button data-pc="pausa" class="lleno" id="pausa" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM16 6v12M20 6v12"/></svg></button>
+      <button data-pc="siguiente" aria-label="Canción siguiente"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+    </div>
+    <form id="cancion" class="fila" style="margin-top:10px"><input name="que" maxlength="100" autocomplete="off" enterkeyhint="search" placeholder="Canción, grupo o estilo" aria-label="Qué música poner"><button style="flex:none">Poner</button></form></div>
+  <label class="nota">Volumen del PC<input id="volumen" type="range" min="0" max="100" step="2"></label>
+  <div><h2>Abrir en el PC</h2><div class="rejilla" id="abrir"></div></div>
+  <button id="verPantalla">Ver la pantalla del PC</button>
+  <button id="bloquear">Bloquear el PC</button>
+  </div>
+  <p class="nota" id="equipo" role="status"></p>
+</section>
+
+<section class="vista" id="v-ajustes" hidden>
+  <h1>Ajustes</h1>
+  <button class="lleno" id="actualizar" hidden>Instalar la versión nueva</button>
+  <section><h2>Tú</h2>
+    <label class="campo">Cómo te llamo<input id="nombre" maxlength="30" autocomplete="off"></label>
+    <label class="campo">Tu ciudad, para el tiempo<input id="ciudad" maxlength="60" autocomplete="off" placeholder="Madrid"></label></section>
+  <section><h2>Idioma</h2><select class="idioma" data-sin-traducir aria-label="Idioma"></select></section>
+  <section><h2>Color</h2><div class="colores" id="colores"></div></section>
+  <section><h2>Conversación</h2>
+    <label class="marca"><span>Contestar con voz</span><input type="checkbox" id="conVoz"></label>
+    <label class="marca"><span>Seguir escuchando<small>Al terminar de hablar, te vuelve a escuchar</small></span><input type="checkbox" id="seguido"></label>
+    <label class="campo">Voz sin PC<select id="voces"><option value="">La del móvil</option></select></label></section>
+  <section><h2>Inteligencia sin PC</h2>
+    <p class="nota" id="iaEstado"></p>
+    <form id="ia"><ol class="pasos"><li>Abre la web de Groq o la de Google y entra con tu cuenta.</li><li>Crea una clave gratuita y cópiala.</li><li>Pégala aquí.</li></ol>
+      <div class="fila" style="margin-top:10px"><button type="button" data-web="https://console.groq.com/keys">Abrir Groq</button><button type="button" data-web="https://aistudio.google.com/apikey">Abrir Google</button></div>
+      <input name="clave" type="password" autocomplete="off" maxlength="300" placeholder="Pega aquí la clave" aria-label="Clave de IA" style="margin-top:10px">
+      <button class="lleno" style="margin-top:10px;width:100%">Guardar clave</button>
+      <p class="nota" style="margin-top:8px">La clave se guarda cifrada en este móvil. Lo que le preguntes sin PC irá a ese servicio. No escribas datos privados.</p></form>
+    <button id="quitarIA" hidden>Quitar la clave</button></section>
+  <section><h2>Conexión con el PC</h2>
+    <p class="nota" id="pcEstado"></p>
+    <label class="marca" id="marcaAvisos"><span>Avisos del PC en este móvil<small>Alarmas, llamadas y avisos, aunque cierres la app</small></span><input type="checkbox" id="conAvisos"></label>
+    <button class="lleno" data-conectar>Conectar con mi PC</button>
+    <button id="olvidar">Desconectar del PC</button></section>
+  <div id="limites" hidden><h2>Para que las llamadas y avisos lleguen siempre</h2><div class="rejilla" style="grid-template-columns:1fr"><button data-limite="bateria">Quitar el ahorro de batería a Nimbo</button><button data-limite="pantalla">Dejar que suene con el móvil bloqueado</button></div></div>
+  <section><h2>Acerca de Nimbo</h2><p class="nota">Nimbo es gratis y de código abierto (GPL-3.0), sin relación con las marcas que menciona. Tiempo: Open-Meteo.com (CC BY 4.0). Consultas: Wikipedia (CC BY-SA 4.0). Titulares: Google Noticias.</p></section>
+  <section><h2>Qué puedes pedirle</h2><p class="nota">«Llama a mamá» · «Manda un WhatsApp a Pablo diciendo que ya voy» · «Llámame en 10 minutos» · «Recuérdame sacar la basura a las 9» · «Apunta leche en la compra» · «¿Qué tiempo hace mañana?» · «Noticias de fútbol» · «¿Cuánto es el 21 % de 80?» · «Enciende la linterna» · «Llévame a la playa de Samil» · «Abre Instagram en el móvil» · «Vamos a hablar»</p>
+    <p class="nota">Para abrirlo más rápido, añade su widget a la pantalla de inicio o su botón a los ajustes rápidos.</p></section>
+  <p class="nota" id="version"></p>
+</section>
+
+<section id="enLlamada" aria-label="Llamada" hidden>
+  <button class="icono" id="encoger" aria-label="Seguir usando la app durante la llamada"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <h1>Nimbo</h1><p id="cuanto" role="status"></p>
+  <button id="dichos" aria-live="polite" aria-label="Interrumpir a Nimbo y hablar"></button>
+  <form id="teclear" hidden><input name="frase" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Escribe a Nimbo" aria-label="Escribe a Nimbo"><button class="lleno">Enviar</button></form>
+  <button id="posponer" hidden>Llámame en 5 minutos</button>
+  <div class="mandos" id="hablando"><div><button id="mudo" aria-pressed="false" aria-label="Silenciar micrófono"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg></button>Silenciar</div>
+    <div><button id="teclado" aria-pressed="false" aria-label="Escribir"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></button>Escribir</div>
+    <div><button id="colgar" class="rojo" aria-label="Colgar"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg></button>Colgar</div></div>
+  <div class="mandos" id="sonando" hidden><div><button id="rechazar" class="rojo" aria-label="Rechazar"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg></button>Rechazar</div>
+    <div><button id="contestar" class="verde" aria-label="Contestar"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg></button>Contestar</div></div>
+</section>
+<section id="visor" aria-label="Pantalla del PC" hidden><div><img id="foto" alt="Lo que se ve ahora en el PC"></div><div class="fila"><button id="refrescar">Actualizar</button><button id="cerrarVisor">Cerrar</button></div></section>
+
+<nav id="pie" aria-label="Secciones">
+  <button data-vista="charla" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Charla</button>
+  <button data-vista="hoy"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Hoy</button>
+  <button id="hablar" class="lleno" aria-label="Hablar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button data-vista="pc"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Control</button>
+  <button data-vista="ajustes"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>Ajustes</button>
+</nav>
+<div id="tostada" role="status" hidden></div>
+
+<section id="bienvenida" hidden>
+  <h1>Hola, soy Nimbo</h1><p>Puedo trabajar solo en este móvil o conectado a tu PC. Podrás cambiarlo cuando quieras.</p>
+  <label>Idioma<select class="idioma" data-sin-traducir aria-label="Idioma"></select></label>
+  <label>Cómo te llamo<input id="tuNombre" maxlength="30" autocomplete="off" enterkeyhint="done"></label>
+  <button class="lleno" id="soloMovil">Usar en este móvil</button><button data-conectar>Conectar con mi PC</button>
+</section>
+<form id="entrada" hidden>
+  <h1>Conecta con tu PC</h1>
+  <p>En el PC, abre los ajustes de Nimbo, entra en «Móvil» y pulsa «Conectar un móvil».</p>
+  <label>Código que sale en el PC<input name="codigo" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="ABCDE-FGHJK"></label>
+  <label>Dirección del PC<input name="direccion" required autocomplete="off" inputmode="decimal" maxlength="60" placeholder="192.168.1.20"></label>
+  <p id="ayuda" role="status">Buscando tu PC en el wifi…</p>
+  <button class="lleno">Conectar</button>
+  <button type="button" id="dejarlo">Ahora no</button>
+</form>
+
+<script>
+/*IDIOMAS*/
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id), P = window.Puente;
+  const gusto = { voz: true, seguido: false, tema: 'azul', solo: false, nombre: '', ciudad: '', idioma: '' };
+  try { Object.assign(gusto, JSON.parse(localStorage.getItem('gusto'))); } catch (e) { /* lo normal */ }
+  const guardar = () => localStorage.setItem('gusto', JSON.stringify(gusto));
+
+  /* ---------- Idioma: el elegido o, la primera vez, el del móvil ---------- */
+  const suyo = navigator.language.slice(0, 2).toLowerCase();
+  const lengua = Idiomas.LOCAL[gusto.idioma] ? gusto.idioma : Idiomas.LOCAL[suyo] ? suyo : /^(ca|gl|eu)$/.test(suyo) ? 'es' : 'en';
+  const columna = ['es', 'en', 'fr', 'pt', 'de', 'it'].indexOf(lengua);
+  Idiomas.poner(lengua, columna ? TEXTOS.map(f => [f[0], f[columna]]) : [], ORDENES);
+  const LOCAL = Idiomas.local, T = Idiomas.tr;
+  if (P.ponerIdioma) P.ponerIdioma(lengua, LOCAL);
+  for (const s of document.querySelectorAll('select.idioma')) {
+    s.append(...Object.entries(Idiomas.NOMBRES).map(([k, n]) => new Option(n, k, k === lengua, k === lengua)));
+    s.onchange = () => { const n = $('tuNombre').value.trim(); if (n) gusto.nombre = n; gusto.idioma = s.value; delete gusto.lugar; gusto.vozMovil = ''; guardar(); if (P.ponerVoz) P.ponerVoz(''); location.reload(); };
+  }
+
+  /* ---------- Red ---------- */
+  const esperando = new Map();
+  let cuenta = 0;
+  function pedir(ruta, cuerpo, linea) {
+    const id = String(++cuenta);
+    const p = new Promise((bien, mal) => esperando.set(id, { bien, mal, linea, ultima: '' }));
+    P.pedir(id, ruta, cuerpo === undefined ? null : JSON.stringify(cuerpo));
+    p.id = id;
+    return p;
+  }
+  function deRed({ id, que, dato }) {
+    const e = esperando.get(id);
+    if (!e) return;
+    if (que === 'linea') { e.ultima = dato; if (e.linea) e.linea(e.cruda ? dato : JSON.parse(dato)); return; }
+    esperando.delete(id);
+    if (e.cruda) { if (que === 'fin') e.bien(); else e.mal(new Error(dato)); return; }
+    if (que === 'fin') { conectado(true); e.bien(e.linea ? null : JSON.parse(e.ultima || '{}')); return; }
+    if (que === 'sin_pc') conectado(false);
+    if (que === 'fuera') { P.olvidar(); gusto.solo = true; guardar(); conectado(false); tostar('Este móvil ya no está conectado al PC.'); }
+    e.mal(Object.assign(new Error(que === 'sin_pc' ? 'No llego a tu PC. Mira que esté encendido y que tengas el mismo wifi, o Tailscale fuera de casa.' : dato || 'No ha podido ser.'), { sinPC: que === 'sin_pc' }));
+  }
+  // El PC si está; si no, el móvil se vale solo. Tras un fallo no se insiste durante 20 segundos
+  let falloPC = -1e9;
+  const listo = () => P.emparejado() || gusto.solo;
+  const hayPC = () => P.emparejado() && Date.now() - falloPC > 20000;
+  function conectado(si) {
+    falloPC = si ? -1e9 : Date.now();
+    if (si) sincronizar();
+    $('conexion').className = si ? 'bien' : '';
+    $('conexion').textContent = si ? 'Conectado a tu PC' : P.emparejado() ? 'Sin PC: respondo desde el móvil' : 'En este móvil';
+  }
+  /* ---------- Conversación ---------- */
+  const charla = $('charla');
+  let turno = null;
+  function poner(clase, texto) {
+    const d = document.createElement(clase === 'tarjeta' ? 'section' : 'p');
+    d.className = clase + (clase === 'el' ? ' nuevo' : '');
+    if (/^(yo|el$)/.test(clase)) d.dataset.sinTraducir = '';
+    if (clase === 'el') sostener(d);
+    if (texto) d.textContent = texto;
+    if (texto && clase !== 'tarjeta') subtitular(texto, clase);
+    charla.append(d);
+    while (charla.children.length > 60) charla.firstChild.remove();
+    document.body.classList.add('charla');
+    if (vista === 'charla' && $('charla').hidden && !$('pie').hidden) ordenar();
+    charla.scrollTop = charla.scrollHeight;
+    return d;
+  }
+  // Dejar el dedo encima de una respuesta la copia
+  function sostener(d) {
+    let espera;
+    const quieto = () => clearTimeout(espera);
+    d.addEventListener('pointerdown', () => { espera = setTimeout(() => { if (P.copiar && d.textContent) { P.copiar(d.textContent); P.vibrar(20); tostar('Copiado.'); } }, 550); });
+    for (const x of ['pointerup', 'pointercancel', 'pointermove']) d.addEventListener(x, quieto);
+  }
+  function limpiarCharla() { callar(); charla.replaceChildren(); hilo = []; document.body.classList.remove('charla'); ver('charla'); ordenar(); }
+  $('limpiar').onclick = limpiarCharla;
+
+  // Siempre como texto: titulares y correos los escriben otros
+  function tarjeta({ titulo, filas }) {
+    const t = poner('tarjeta'), h = document.createElement('h2'), ul = document.createElement('ul');
+    h.textContent = titulo;
+    for (const f of filas.slice(0, 30)) {
+      const li = document.createElement('li');
+      if (/^https:\/\//.test(f.url)) {
+        const b = document.createElement('button');
+        b.textContent = f.titulo;
+        b.onclick = () => P.abrir(f.url);
+        li.append(b);
+      } else li.append(f.titulo);
+      if (f.detalle) { const s = document.createElement('small'); s.textContent = f.detalle; li.append(s); }
+      if (f.barra !== undefined) { const i = document.createElement('i'); i.style.setProperty('--parte', f.barra); li.append(i); }
+      ul.append(li);
+    }
+    t.append(h, ul);
+    charla.scrollTop = charla.scrollHeight;
+  }
+  function borrador(b) {
+    const t = poner('tarjeta'), h = document.createElement('h2'), p = document.createElement('p'), d = document.createElement('div');
+    h.textContent = 'Borrador para ' + b.para;
+    p.textContent = (b.asunto ? b.asunto + '\n\n' : '') + b.texto;
+    for (const [accion, rotulo] of [['descartar', 'Descartar'], ['enviar', 'Enviar']]) {
+      const x = document.createElement('button');
+      x.textContent = rotulo;
+      if (accion === 'enviar') x.className = 'lleno';
+      x.onclick = async () => {
+        for (const y of d.children) y.disabled = true;
+        try { const r = await pedir('/api/correo', { accion, id: b.id, para: b.para, asunto: b.asunto, texto: b.texto }); poner('el', r.mensaje || 'Descartado.'); d.remove(); }
+        catch (e) { poner('el mal', e.message); for (const y of d.children) y.disabled = false; }
+      };
+      d.append(x);
+    }
+    t.append(h, p, d);
+    charla.scrollTop = charla.scrollHeight;
+  }
+
+  // canonica: la frase viene de un botón y está en español, aunque en pantalla se lea traducida
+  async function preguntar(frase, canonica) {
+    frase = frase.trim();
+    if (!frase) return;
+    callar();
+    if (!llamada) ver('charla');
+    poner('yo', canonica ? Idiomas.rotulo(frase) : frase);
+    despertarAudio();
+    const orden = canonica || lengua === 'es' ? frase : Idiomas.aEspanol(frase), suyo = orden && delMovil(orden);
+    if (suyo || !hayPC()) { responderSolo(frase, suyo, orden); return; }
+    const t = turno = nuevoTurno();
+    estadoLlamada();
+    const p = pedir('/api/chat', { message: frase, escrito: true, idioma: lengua, canonica: !!canonica }, x => {
+      if (turno !== t) return;
+      if (x.error) { poner('el mal', x.error); return; }
+      if (x.panel) tarjeta(x.panel);
+      if (x.borrador) borrador(x.borrador);
+      if (!x.text) return;
+      t.globo = t.globo || poner('el');
+      t.texto = (t.texto + ' ' + x.text).trim();
+      t.globo.textContent = t.texto;
+      subtitular(t.texto, 'el');
+      charla.scrollTop = charla.scrollHeight;
+      if ((gusto.voz || llamada) && (x.audio || x.audio_error === 'navegador')) t.cola = t.cola.then(() => x.audio ? sonar(t, x) : hablar(t, x.text)).catch(() => {});
+    });
+    t.id = p.id;
+    $('callar').hidden = false;
+    try { await p; } catch (e) {
+      if (turno !== t) return;
+      if (e.sinPC && !t.texto) { responderSolo(frase, null, orden); return; }
+      poner('el mal', e.message);
+      if (llamada) await hablar(t, T(e.message));
+    }
+    await t.cola;
+    t.completo = true;
+    if (!t.fuentes.size) acabar(t);
+  }
+  function acabar(t) {
+    if (turno !== t) return;
+    turno = null;
+    $('callar').hidden = true;
+    if (llamada) siguiente();
+    else if (gusto.seguido && porVoz && t.texto) escuchar();
+  }
+  function callar() {
+    if (hablado) { P.callarVoz(); hablado(); }
+    if (!turno) return;
+    const t = turno;
+    turno = null;
+    $('callar').hidden = true;
+    P.cancelar(t.id);
+    for (const f of t.fuentes) { f.onended = null; f.stop(); }
+  }
+
+  /* ---------- Voz: la misma que en el PC ---------- */
+  let VOLUMEN = 0.8;
+  /*VOZ*/
+  let audio = null;
+  function despertarAudio() {
+    if (!audio) {
+      const c = new AudioContext(), a = c.createAnalyser();
+      a.fftSize = 512;
+      a.connect(c.destination);
+      audio = { c, a, onda: new Float32Array(512), ...crearEfecto(c, a) };
+    }
+    if (audio.c.state !== 'running') audio.c.resume();
+  }
+  async function sonar(t, x) {
+    const s = await audio.c.decodeAudioData(Uint8Array.from(atob(x.audio), c => c.charCodeAt(0)).buffer);
+    if (turno !== t) return;
+    const f = audio.c.createBufferSource(), ritmo = x.audio_type === 'audio/mpeg' ? 1 : ESTILOS[estilo].velocidad;
+    f.buffer = s;
+    f.playbackRate.value = ritmo;
+    f.connect(audio.entrada);
+    f.onended = () => { t.fuentes.delete(f); if (t.completo && !t.fuentes.size) acabar(t); };
+    const cuando = Math.max(audio.c.currentTime, t.fin && t.fin + 0.12);
+    t.fin = cuando + s.duration / ritmo;
+    t.fuentes.add(f);
+    f.start(cuando);
+  }
+
+  /* ---------- Oído ---------- */
+  const boton = $('hablar');
+  let oye = false, porVoz = false, parcial = null, nivel = 0;
+  $('callar').onclick = callar;
+  function escuchar() { callar(); if (!llamada) ver('charla'); setTimeout(estadoLlamada); oye = true; $('tostada').hidden = true; document.body.classList.toggle('oye', !llamada); porVoz = true; boton.classList.add('oye'); boton.setAttribute('aria-label', 'Dejar de escuchar'); P.escuchar(); }
+  function dejar() {
+    oye = false; nivel = 0;
+    document.body.classList.remove('oye');
+    boton.classList.remove('oye');
+    boton.setAttribute('aria-label', 'Hablar');
+    if (parcial) { parcial.remove(); parcial = null; }
+  }
+  boton.onclick = () => { despertarAudio(); if (oye) { P.parar(); dejar(); } else { P.vibrar(20); escuchar(); } };
+  $('escribir').onsubmit = e => {
+    e.preventDefault();
+    porVoz = false;
+    const c = e.target.elements.frase, frase = c.value;
+    c.value = '';
+    if (oye) { P.parar(); dejar(); }
+    preguntar(frase);
+  };
+
+  window.nativo = (que, dato) => {
+    if (que === 'red') deRed(JSON.parse(dato));
+    else if (que === 'nivel') { nivel = dato; boton.style.setProperty('--nivel', dato); }
+    else if (que === 'oido_parcial' && oye && dato) { parcial = parcial || poner('yo'); parcial.classList.add('dictando'); parcial.textContent = dato; charla.scrollTop = charla.scrollHeight; }
+    else if (que === 'oido_final' && oye) {
+      dejar();
+      if (!llamada) preguntar(dato);
+      else if (!dato.trim()) silencio();
+      else if (/^(cuelga|adios|hasta luego|nada mas|eso es todo|ya esta|bye|goodbye|hang up|thats all|that s all|au revoir|raccroche|tchau|adeus|desliga|tschuss|auflegen|auf wiederhoren|arrivederci|riaggancia)( gracias)?( nimbo)?$/.test(plano(dato))) colgar();
+      else { llamada.silencios = 0; preguntar(dato); }
+    }
+    else if (que === 'oido_error' && llamada) { dejar(); if (/internet|permiso|reconocimiento/.test(dato)) { colgar(); poner('el mal', dato); } else silencio(); }
+    else if (que === 'oido_error') { dejar(); if (dato) poner('el mal', dato); }
+    else if (que === 'pausa') dejar();
+    else if (que === 'cambio') { if (vista === 'hoy') hoy(); }
+    else if (que === 'voz') { const { id, audio: a } = JSON.parse(dato), f = voces.get(id); voces.delete(id); if (f) f(a); }
+    else if (que === 'voces') $('voces').append(...JSON.parse(dato).sort().map((v, i) => { const o = nuevo('option', Idiomas.rotulo('Voz') + ' ' + (i + 1)); o.value = v; o.selected = v === gusto.vozMovil; return o; }));
+    else if (que === 'vuelve') { limites(); siguiente(); if (listo()) { estado(); if (vista === 'hoy') hoy(); } }
+    else if (que === 'asistente') { if (listo() && !oye && !llamada) escuchar(); }
+    else if (que === 'llamar') { if (listo()) llamar(); }
+    else if (que === 'llamada') sonar_llamada(dato);
+    else if (que === 'descolgada') { if (listo()) llamar(dato); }
+    else if (que === 'colgada') { if (!llamada) pantallaLlamada(false); }
+    else if (que === 'dicho') { if (hablado) hablado(); }
+    else if (que === 'movil') { const { id, r } = JSON.parse(dato), f = encargos.get(id); encargos.delete(id); if (f) f(r); }
+    else if (que === 'tostada') tostar(dato);
+    else if (que === 'vista') { if (listo()) ver(dato); }
+    else if (que === 'compartido') { if (listo()) { ver('charla'); const c = $('escribir').elements.frase; c.value = dato; c.focus(); } }
+    else if (que === 'avisos') { $('conAvisos').checked = dato === 'si'; limites(); tostar(dato === 'si' ? 'Avisos activados.' : 'Avisos desactivados.'); }
+    else if (que === 'actualizar') { $('actualizar').disabled = false; if (dato) tostar(dato); }
+    else if (que === 'hallados') hallados(dato);
+    else if (que === 'emparejado') { $('entrada').reset(); empezar(); P.vibrar(60); }
+    else if (que === 'no_emparejado') { ayuda(dato, true); $('entrada').querySelector('button').disabled = false; }
+  };
+
+  /* ---------- Llamada con Nimbo: se habla por turnos, sin tocar nada ---------- */
+  let llamada = null, hablado = null;
+  const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9:+ ]/g, ' ').replace(/ +/g, ' ').trim();
+  function subtitular(texto, clase) {
+    if (!llamada) return;
+    const mio = clase.startsWith('yo'), caja = $('dichos'), u = caja.lastElementChild;
+    if (u && u.classList.contains('mio') === mio) u.textContent = texto;
+    else caja.append(nuevo('p', texto, mio ? 'mio' : ''));
+    while (caja.children.length > 6) caja.firstElementChild.remove();
+  }
+  function estadoLlamada() {
+    if (!llamada) return;
+    const s = Math.floor((Date.now() - llamada.desde) / 1000), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const que = oye ? 'Te escucho' : turno && (turno.fuentes.size || turno.texto) ? 'Hablando' : turno ? 'Pensando' : llamada.mudo ? 'Micrófono silenciado' : '';
+    llamada.tiempo = t;
+    $('cuanto').textContent = que ? `${t}, ${que.toLowerCase()}` : t;
+    $('volver').textContent = `En llamada ${t}. Toca para volver`;
+  }
+  function decir(texto) {
+    return new Promise(bien => {
+      const fin = () => { clearTimeout(tope); if (hablado === fin) hablado = null; bien(); }, tope = setTimeout(fin, 15000);
+      hablado = fin;
+      P.decir(texto);
+    });
+  }
+  function pantallaLlamada(si, entrante) {
+    const mini = !!(llamada && llamada.mini);
+    document.body.classList.toggle('llamada', si && !mini);
+    document.body.classList.toggle('sonando', !!entrante);
+    $('enLlamada').hidden = !si || mini;
+    $('volver').hidden = !mini;
+    $('sonando').hidden = $('posponer').hidden = !entrante;
+    $('hablando').hidden = $('encoger').hidden = !!entrante;
+    if (si && !mini) { $('tostada').hidden = $('visor').hidden = true; lienzo.hidden = false; $('volver').hidden = true; }
+    else if (listo()) lienzo.hidden = vista !== 'charla';
+  }
+  function sonar_llamada() {
+    if (llamada || !listo()) return;
+    if (oye) { P.parar(); dejar(); }
+    $('dichos').replaceChildren();
+    $('teclear').hidden = true;
+    pantallaLlamada(true, true);
+    $('cuanto').textContent = 'Te está llamando';
+  }
+  $('rechazar').onclick = () => { P.rechazar(); pantallaLlamada(false); };
+  $('posponer').onclick = () => { P.posponer(); pantallaLlamada(false); tostar('Te vuelvo a llamar en 5 minutos.'); };
+  $('contestar').onclick = () => { despertarAudio(); $('cuanto').textContent = 'Descolgando…'; P.contestar(); };
+  $('encoger').onclick = () => { if (!llamada) return; llamada.mini = true; pantallaLlamada(true); };
+  $('volver').onclick = () => { if (!llamada) return; llamada.mini = false; pantallaLlamada(true); };
+  $('teclado').onclick = () => { const f = $('teclear'); f.hidden = !f.hidden; $('teclado').setAttribute('aria-pressed', !f.hidden); if (!f.hidden) { P.parar(); if (oye) dejar(); f.elements.frase.focus(); } else siguiente(); };
+  $('teclear').onsubmit = e => { e.preventDefault(); const c = e.target.elements.frase, x = c.value; c.value = ''; if (oye) { P.parar(); dejar(); } if (llamada) { llamada.silencios = 0; preguntar(x); } };
+
+  // aviso: la llamada entrante que se ha descolgado. Por debajo de 1e9 es un recordatorio de este móvil
+  async function llamar(aviso) {
+    if (llamada) return;
+    callar();
+    despertarAudio();
+    const l = llamada = { desde: Date.now(), silencios: 0, mudo: false, mini: false, tiempo: '0:00' };
+    $('dichos').replaceChildren();
+    $('teclear').hidden = true;
+    $('teclado').setAttribute('aria-pressed', 'false');
+    $('mudo').setAttribute('aria-pressed', 'false');
+    pantallaLlamada(true);
+    P.enLlamada(true);
+    estadoLlamada();
+    l.reloj = setInterval(estadoLlamada, 500);
+    if (!aviso) { subtitular('Te escucho.', 'el'); siguiente(); return; }
+    const t = turno = nuevoTurno();
+    let r = null;
+    try {
+      if (aviso >= 1e9 && P.emparejado()) { const p = pedir('/movil/voz/' + aviso); t.id = p.id; r = await p; }
+    } catch (e) { /* sin PC, lo dice el móvil */ }
+    if (turno !== t) return;
+    const motivo = P.motivo().replace(/^Hola\. Le llamo, como me pidió[:.]? ?/, '').replace(/\.$/, '');
+    t.texto = r ? r.text : aviso >= 1e9 && !motivo ? 'Hola. Aquí me tiene.' : /^(Aquí me tiene|La llamada que)/.test(motivo) ? conNombre('Aquí me tiene. ¿En qué puedo ayudarle?') : conNombre(`Hola. Le llamo, como me pidió: ${motivo}.`);
+    poner('el', t.texto);
+    if (r && r.audio) await sonar(t, r).catch(() => {}); else await hablar(t, t.texto);
+    t.completo = true;
+    if (!t.fuentes.size) acabar(t);
+  }
+  function siguiente() { estadoLlamada(); if (llamada && !llamada.mudo && $('teclear').hidden && !turno && !oye && !hablado && !document.hidden) escuchar(); }
+  function silencio() {
+    if (++llamada.silencios >= 5) { colgar(); tostar('He colgado porque no te oía.'); return; }
+    setTimeout(siguiente, 300);
+  }
+  function colgar() {
+    if (!llamada) return;
+    clearInterval(llamada.reloj);
+    const cuanto = llamada.tiempo;
+    llamada = null;
+    callar();
+    P.parar();
+    if (oye) dejar();
+    P.enLlamada(false);
+    pantallaLlamada(false);
+    tostar('Llamada terminada, ' + cuanto);
+  }
+  $('llamar').onclick = () => llamar();
+  $('colgar').onclick = colgar;
+  $('mudo').onclick = () => {
+    llamada.mudo = !llamada.mudo;
+    $('mudo').setAttribute('aria-pressed', llamada.mudo);
+    if (llamada.mudo) { P.parar(); if (oye) dejar(); } else { llamada.silencios = 0; siguiente(); }
+  };
+  $('dichos').onclick = () => { if (llamada && !llamada.mudo && !oye) { callar(); siguiente(); } };
+
+  /* ---------- Lo que se hace en el propio móvil, sin pasar por el PC ---------- */
+  const encargos = new Map();
+  function movil(que, datos) {
+    const id = String(++cuenta);
+    return new Promise((bien, mal) => { encargos.set(id, r => r.error ? mal(new Error(r.error)) : bien(r)); P.movil(id, que, JSON.stringify(datos || {})); });
+  }
+  const NUMEROS = 'cero una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(' ');
+  const numero = x => /^\d+$/.test(x) ? +x : x === 'un' || x === 'uno' ? 1 : x === 'treinta' ? 30 : x === 'cuarenta' ? 40 : NUMEROS.indexOf(x);
+  function hora(p) {
+    const m = p.match(/\ba las? (\w+)(?:(?::| )(\d\d)\b| (y|menos) (\w+))?/);
+    if (!m) return null;
+    let h = numero(m[1]), n = m[2] ? +m[2] : m[3] ? { media: 30, cuarto: 15 }[m[4]] ?? numero(m[4]) : 0;
+    if (h < 0 || h > 23 || n < 0 || n > 59) return null;
+    if (/\b(tarde|noche)\b/.test(p) && h < 12) h += 12;
+    if (m[3] === 'menos') { n = (60 - n) % 60; if (n) h = (h + 23) % 24; }
+    return { hora: h, minuto: n };
+  }
+  // Devuelve qué hacer, o null si la frase es para el PC
+  function delMovil(frase) {
+    const p = plano(frase).replace(/^(?:oye )?(?:nimbo )?|(?: por favor| nimbo)+$/g, '');
+    let m;
+    if (/^(vamos a hablar|modo llamada|hablemos|quiero hablar contigo|llama a nimbo)$/.test(p)) return () => { setTimeout(() => llamar(), 400); return 'Claro.'; };
+    if ((m = p.match(/^(?:marca|llama) (?:al? )?(?:numero )?(\+?\d[\d ]{2,16})$/))) { const n = m[1].replace(/ /g, ''); return () => elegir([{ nombre: n, numero: n, tipo: '' }], 'llamar'); }
+    if ((m = p.match(/^(?:llama|telefonea) (?:por telefono )?al? (?!(?:mi |el )?(?:movil|telefono)\b)(.{2,40})$/))) return () => aQuien(m[1], 'llamar');
+    if ((m = frase.match(/^\W*(?:nimbo\W+)?(?:m[aá]nda|env[ií]a|escr[ií]be)(?:le)?(?: un)? (whats\s?app|was+ap|gua[sz]+ap|sms|mensaje) al? (.+?)(?:(?:\s*[,:]\s*|\s+)(?:diciendo(?:le)?|que diga|que ponga|y dile)(?: que)?\s*|\s*[:,]\s*)(.+)$/i))) return () => aQuien(m[2], /sms/i.test(m[1]) ? 'sms' : 'whatsapp', m[3]);
+    if ((m = p.match(/^(?:manda|envia|escribe)(?:le)?(?: un)? (whats ?app|was+ap|gua[sz]+ap|sms|mensaje) al? (.{2,40})$/))) return () => aQuien(m[2], m[1] === 'sms' ? 'sms' : 'whatsapp', '');
+    if (/\blinterna\b/.test(p) && (m = p.match(/\b(pon|enciende|activa|prende|quita|apaga|desactiva)\b/))) { const si = /pon|enc|act|pre/.test(m[1]) && m[1] !== 'desactiva'; return async () => { await movil('linterna', { si }); return si ? 'Linterna encendida.' : 'Linterna apagada.'; }; }
+    if (/\bbateria\b.*\b(movil|telefono)\b/.test(p)) return async () => { const b = await movil('bateria'); return `Al móvil le queda un ${b.nivel} %${b.carga ? ' y está cargando' : ''}.`; };
+    if (/\balarma\b/.test(p) && /\b(movil|telefono)\b/.test(p)) { const h = hora(p); if (h) return async () => { await movil('alarma', h); return `Alarma puesta en el móvil a las ${h.hora}:${String(h.minuto).padStart(2, '0')}.`; }; }
+    if (/\btemporizador\b/.test(p) && /\b(movil|telefono)\b/.test(p) && (m = p.match(/(\w+) (segundo|minuto|hora)s?\b/)) && numero(m[1]) > 0) return async () => { await movil('temporizador', { segundos: numero(m[1]) * { segundo: 1, minuto: 60, hora: 3600 }[m[2]] }); return `Temporizador de ${m[1]} ${m[2]}${numero(m[1]) > 1 ? 's' : ''} en el móvil.`; };
+    if ((m = p.match(/^(?:llevame|navega|como (?:llego|se va|voy)|ruta) (?:a|al|hasta|hacia) (.{2,80})$/))) return async () => { await movil('mapa', { sitio: m[1] }); return 'Ahí tiene el mapa.'; };
+    if ((m = p.match(/^abre(?:me)? (?:la app (?:de )?)?(.{2,30}) (?:en|del) (?:el |mi )?(?:movil|telefono)$/))) return async () => { const r = await movil('app', { nombre: m[1] }); return 'Abriendo ' + r.nombre + '.'; };
+    return null;
+  }
+  async function aQuien(nombre, que, texto) {
+    const { lista } = await movil('contactos', { nombre });
+    if (!lista.length) return `No encuentro a «${nombre}» en sus contactos.`;
+    return elegir(lista, que, texto);
+  }
+  // Nunca llama ni escribe a nadie sin que él toque el botón: el oído puede equivocarse de persona
+  function elegir(lista, que, texto) {
+    if (llamada) colgar();
+    ver('charla');
+    const t = poner('tarjeta'), d = document.createElement('div');
+    t.append(nuevo('h2', que === 'llamar' ? 'Llamar' : que === 'sms' ? 'SMS' : 'WhatsApp'));
+    if (texto) t.append(nuevo('p', texto));
+    d.className = 'rejilla';
+    d.style.gridTemplateColumns = '1fr';
+    for (const c of lista) {
+      const b = nuevo('button', c.nombre + (c.tipo ? `, ${c.tipo.toLowerCase()}` : '') + (c.nombre === c.numero ? '' : ` (${c.numero})`), 'lleno');
+      b.onclick = () => movil(que, { numero: c.numero, texto: texto || '' }).catch(e => tostar(e.message));
+      d.append(b);
+    }
+    t.append(d);
+    charla.scrollTop = charla.scrollHeight;
+    return que === 'llamar' ? lista.length > 1 ? '¿A cuál llamo?' : 'Toque para llamar.' : 'Toque para abrirlo. Lo envía usted.';
+  }
+  /* ---------- Pantalla del PC ---------- */
+  async function mirarPantalla() {
+    $('refrescar').disabled = $('verPantalla').disabled = true;
+    try { $('foto').src = 'data:image/png;base64,' + (await pedir('/movil/pantalla')).png; $('visor').hidden = false; }
+    catch (e) { tostar(e.message); }
+    $('refrescar').disabled = $('verPantalla').disabled = false;
+  }
+  $('verPantalla').onclick = $('refrescar').onclick = mirarPantalla;
+  $('cerrarVisor').onclick = () => { $('visor').hidden = true; $('foto').removeAttribute('src'); };
+  $('foto').onclick = e => {
+    const f = $('foto'), c = f.parentElement, a = f.getBoundingClientRect(), x = (e.clientX - a.left) / a.width, y = (e.clientY - a.top) / a.height;
+    if (f.classList.toggle('cerca')) { c.scrollLeft = x * f.offsetWidth - c.clientWidth / 2; c.scrollTop = y * f.offsetHeight - c.clientHeight / 2; }
+  };
+  function limites() {
+    const l = P.avisos() ? P.limites() : '';
+    $('limites').hidden = !l;
+    for (const b of document.querySelectorAll('[data-limite]')) { b.hidden = !l.includes(b.dataset.limite); b.onclick = () => P.quitarLimite(b.dataset.limite); }
+  }
+
+  /*SOLO*/
+  /* ---------- Emparejar ---------- */
+  function ayuda(texto, mal) { $('ayuda').textContent = texto; $('ayuda').className = mal ? 'mal' : ''; }
+  let buscando;
+  const TODO = ['cabecera', 'saludo', 'charla', 'ideas', 'escribir', 'v-hoy', 'v-pc', 'v-ajustes', 'pie', 'bienvenida', 'entrada'];
+  function entrar() {
+    for (const x of TODO) $(x).hidden = x !== 'bienvenida';
+    lienzo.hidden = false;
+  }
+  function conectar() {
+    for (const x of TODO) $(x).hidden = x !== 'entrada';
+    lienzo.hidden = false;
+    $('entrada').querySelector('button').disabled = false;
+    ayuda('Buscando tu PC en el wifi…');
+    clearInterval(buscando);
+    P.buscar();
+    buscando = setInterval(() => P.buscar(), 5000);
+  }
+  for (const b of document.querySelectorAll('[data-conectar]')) b.onclick = () => { ponerNombre(); conectar(); };
+  $('dejarlo').onclick = () => { clearInterval(buscando); if (listo()) empezar(); else entrar(); };
+  function ponerNombre() { const n = $('tuNombre').value.trim(); if (n) { gusto.nombre = n; guardar(); } }
+  $('soloMovil').onclick = () => { ponerNombre(); gusto.solo = true; guardar(); empezar(); };
+  function hallados(lista) {
+    if ($('entrada').hidden) return;
+    const campo = $('entrada').elements.direccion, primera = lista.split(',')[0];
+    if (primera && !campo.value) { campo.value = primera; ayuda('He encontrado tu PC. Solo falta el código.'); }
+    else if (!primera && !campo.value) ayuda('Aún no lo encuentro. Pulsa «Conectar un móvil» en el PC, o escribe la dirección que sale allí.');
+    if (campo.value) clearInterval(buscando);
+  }
+  $('entrada').onsubmit = e => {
+    e.preventDefault();
+    const c = e.target.elements;
+    e.target.querySelector('button').disabled = true;
+    ayuda('Conectando…');
+    P.emparejar(c.direccion.value.trim(), c.codigo.value);
+  };
+
+  /* ---------- Vistas ---------- */
+  let vista = 'charla', olvidoT;
+  function ver(cual) {
+    if (!['charla', 'hoy', 'pc', 'ajustes'].includes(cual) || cual === vista && !$('pie').hidden && !(cual === 'charla' && $('charla').hidden)) return;
+    vista = cual;
+    const c = cual === 'charla';
+    $('escribir').hidden = !c;
+    ordenar();
+    lienzo.hidden = !c;
+    for (const x of ['hoy', 'pc', 'ajustes']) $('v-' + x).hidden = x !== cual;
+    for (const b of document.querySelectorAll('[data-vista]')) b.setAttribute('aria-current', b.dataset.vista === cual);
+    if (cual === 'hoy') hoy();
+    if (cual === 'pc') { partes(); if (P.emparejado()) { estado(); suena(); } }
+    if (cual === 'ajustes') { partes(); limites(); if (P.emparejado()) estado(); }
+  }
+  // Sin conversación, saludo y sugerencias; con ella, la charla
+  function ordenar() {
+    const c = vista === 'charla', vacia = !charla.children.length;
+    $('charla').hidden = $('ideas').hidden = !c || vacia;
+    if (c && !vacia) ideas();
+    $('saludo').hidden = !c || !vacia;
+    $('limpiar').hidden = !c || vacia;
+    if (!c || !vacia) return;
+    const h = new Date().getHours(), s = $('saludo');
+    s.querySelector('h1').textContent = (h < 6 || h > 20 ? 'Buenas noches' : h < 14 ? 'Buenos días' : 'Buenas tardes') + (gusto.nombre ? `, ${gusto.nombre}` : '');
+    s.querySelector('p').textContent = 'Toca el micrófono y pídeme algo, o empieza por aquí.';
+    s.querySelector('.rejilla').replaceChildren(...(P.emparejado() ? ['Ponme al día', '¿Tengo subs nuevos?', 'Llámame en 10 minutos', '¿Qué tiempo hace?', ...(lengua === 'es' ? [] : ['Noticias', '¿Qué suena?'])] : ['¿Qué tiempo hace?', 'Noticias', 'Llámame en 10 minutos', '¿Qué puedes hacer?']).filter(vale).map(t => { const b = nuevo('button', t); b.onclick = () => { porVoz = false; preguntar(t, true); }; return b; }));
+  }
+  for (const b of document.querySelectorAll('[data-vista]')) b.onclick = () => ver(b.dataset.vista);
+  window.atras = () => {
+    if (!$('visor').hidden) { $('visor').hidden = true; return true; }
+    if (llamada && !llamada.mini) { $('encoger').onclick(); return true; }
+    if (document.body.classList.contains('llamada')) return false; if ($('pie').hidden || vista === 'charla') return false; ver('charla'); return true; };
+  let quitar;
+  function tostar(texto) {
+    $('tostada').textContent = texto;
+    $('tostada').hidden = false;
+    clearTimeout(quitar);
+    quitar = setTimeout(() => { $('tostada').hidden = true; }, 3500);
+  }
+  const nuevo = (que, texto, clase) => { const e = document.createElement(que); if (texto !== undefined) e.textContent = texto; if (clase) e.className = clase; return e; };
+  const miles = n => n.toLocaleString(LOCAL);
+
+  /* ---------- Hoy ---------- */
+  const suma = (a, b) => { for (const [k, v] of Object.entries(b)) if (v.length) a[k] = [...(a[k] || []), ...v]; return a; };
+  async function pintarHoy(d) {
+    d = { ...d };
+    // Lo que guarda el propio móvil se enseña junto a lo del PC
+    const mios = await movil('recordatorios').catch(() => ({ lista: [] }));
+    d.avisos = [...d.avisos, ...mios.lista.map(x => ({ id: 'm' + x.id, tipo: 'recordatorio', texto: x.texto, cuando: x.cuando, llamar: x.llamar }))].sort((a, b) => new Date(a.cuando) - new Date(b.cuando));
+    d.listas = suma({ ...d.listas }, listas.ver());
+    try { const c = await movil('citas'); $('calendario').hidden = true; d.citas = [...d.citas, ...c.lista.filter(x => !d.citas.some(y => y.titulo === x.titulo))].sort((a, b) => (a.hora || '').localeCompare(b.hora || '')); }
+    catch (e) { $('calendario').hidden = false; }
+    if (d.tiempo && d.tiempo.ciudad && !gusto.ciudad) { gusto.ciudad = d.tiempo.ciudad; guardar(); }
+    $('h-estado').textContent = '';
+    const f = new Date().toLocaleDateString(LOCAL, { weekday: 'long', day: 'numeric', month: 'long' });
+    $('fecha').textContent = f[0].toUpperCase() + f.slice(1);
+    const t = d.tiempo, T = $('h-tiempo');
+    T.hidden = !t;
+    if (t) {
+      T.firstElementChild.replaceChildren(`${t.ahora ?? t.max}°`, nuevo('small', t.cielo_ahora || t.cielo));
+      T.lastElementChild.textContent = `${t.ciudad}. Entre ${t.min}° y ${t.max}°` + (t.lluvia ? `, lluvia ${t.lluvia} %` : '');
+    }
+    const lista = (caja, filas) => { $(caja).hidden = !filas.length; $(caja).querySelector('ul').replaceChildren(...filas.map(([h, x, id]) => { const li = nuevo('li'); li.append(nuevo('time', h), nuevo('span', x)); if (id) { const b = nuevo('button', '✕', 'quitar'); b.setAttribute('aria-label', 'Quitar ' + x); b.onclick = async () => { b.disabled = true; try { if (id[0] === 'm') { await movil('olvidar', { id: +id.slice(1) }); hoy(); } else pintarHoy(await pedir('/movil/lista', { accion: 'quitar_aviso', texto: id })); } catch (e) { tostar(e.message); b.disabled = false; } }; li.append(b); } return li; })); };
+    lista('h-citas', d.citas.map(c => [c.hora || 'Hoy', c.titulo]));
+    const hoyDia = new Date().toDateString();
+    lista('h-avisos', d.avisos.map(a => {
+      const c = new Date(a.cuando), h = c.toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' });
+      return [h, (a.llamar ? 'Te llamo: ' : '') + (a.texto && a.texto !== 'Alarma' ? a.texto : { alarma: 'Alarma', temporizador: 'Temporizador' }[a.tipo] || 'Recordatorio') + (c.toDateString() === hoyDia ? '' : ', ' + c.toLocaleDateString(LOCAL, { weekday: 'long', day: 'numeric' })), a.id];
+    }));
+    $('h-listas').replaceChildren(...Object.entries(d.listas).map(([n, cosas]) => {
+      const caja = nuevo('div'), ul = nuevo('ul', undefined, 'renglones');
+      caja.append(nuevo('h2', n[0].toUpperCase() + n.slice(1)), ul);
+      for (const x of cosas) {
+        const li = nuevo('li'), b = nuevo('button', undefined, 'hecho');
+        b.setAttribute('aria-label', 'Tachar ' + x);
+        b.onclick = async () => {
+          b.disabled = true; b.classList.add('si'); P.vibrar(20);
+          const L = listas.ver(), i = (L[n] || []).indexOf(x);
+          if (i >= 0) { L[n].splice(i, 1); listas.poner(L); setTimeout(hoy, 250); return; }
+          try { pintarHoy(await pedir('/movil/lista', { accion: 'quitar', lista: n, texto: x })); } catch (e) { tostar(e.message); hoy(); }
+        };
+        li.append(b, nuevo('span', x));
+        ul.append(li);
+      }
+      return caja;
+    }));
+    const C = $('h-canal'), v = d.visitas || [];
+    C.hidden = d.suscriptores === undefined || d.suscriptores === null;
+    if (!C.hidden) {
+      C.querySelector('.grande').replaceChildren(miles(d.suscriptores), nuevo('small', 'suscriptores'));
+      const tope = Math.max(1, ...v.map(x => x.n)), cual = v.findIndex(x => x.n === tope), dia = x => { const [, m, q] = x.dia.split('-'); return `${+q}/${+m}`; };
+      C.querySelector('.barras').hidden = C.querySelector('.pie').hidden = !v.length;
+      C.querySelector('.barras').replaceChildren(...v.map((x, i) => { const b = nuevo('i', undefined, i === cual ? 'max' : ''); b.style.height = 100 * x.n / tope + '%'; return b; }));
+      if (v.length) { const [a, z] = C.querySelectorAll('.pie span'); a.textContent = dia(v[0]); z.textContent = dia(v[v.length - 1]); }
+      C.querySelector('.nota').textContent = cual < 0 ? '' : `Visitas por día. El mejor fue el ${dia(v[cual])}, con ${miles(tope)}. YouTube tarda unos días en dar los últimos.`;
+    }
+  }
+  async function hoy() {
+    if (!$('fecha').textContent) $('h-estado').textContent = 'Cargando…';
+    if (hayPC()) {
+      try { await pintarHoy(await pedir('/movil/hoy')); return; } catch (e) { if (!e.sinPC) { $('h-estado').textContent = e.message; return; } }
+    }
+    const d = { citas: [], avisos: [], listas: {} };
+    await pintarHoy(d);
+    if (!gusto.ciudad) { $('h-estado').textContent = 'Pon tu ciudad en Ajustes y aquí verás el tiempo.'; return; }
+    try { const t = await meteo(); await pintarHoy({ ...d, tiempo: { ciudad: t.ciudad, ahora: t.ahora, cielo_ahora: t.cielo_ahora, ...t.dias[0] } }); } catch (e) { $('h-estado').textContent = e.message; }
+  }
+  $('calendario').onclick = async () => { try { await movil('citas', { pedir: true }); } catch (e) { tostar('Sin permiso no puedo ver el calendario.'); } hoy(); };
+  // Lo apuntado sin PC pasa a sus listas en cuanto vuelve
+  let sincronizando = false;
+  async function sincronizar() {
+    if (sincronizando || !P.emparejado() || !Object.values(listas.ver()).some(v => v.length)) return;
+    sincronizando = true;
+    try {
+      for (const [n, v] of Object.entries(listas.ver())) for (const x of v) {
+        await pedir('/movil/lista', { accion: 'anadir', lista: n, texto: x });
+        const L = listas.ver(), i = (L[n] || []).indexOf(x);
+        if (i >= 0) { L[n].splice(i, 1); listas.poner(L); }
+      }
+    } catch (e) { /* se queda en el móvil hasta la próxima */ }
+    sincronizando = false;
+  }
+  $('apuntar').onsubmit = async e => {
+    e.preventDefault();
+    const c = e.target.elements.que, texto = c.value.trim();
+    if (!texto) return;
+    c.value = '';
+    if (hayPC()) try { pintarHoy(await pedir('/movil/lista', { accion: 'anadir', lista: 'tareas', texto })); return; } catch (x) { if (!x.sinPC) { tostar(x.message); return; } }
+    const L = listas.ver();
+    L.tareas = [...(L.tareas || []), texto];
+    listas.poner(L);
+    hoy();
+  };
+
+  /* ---------- PC ---------- */
+  let programas = '';
+  function pintar(r) {
+    if (r.direcciones) P.recordar(r.direcciones);
+    if (r.trato && !gusto.nombre) { gusto.nombre = r.trato; guardar(); $('nombre').value = r.trato; if (!charla.children.length) ordenar(); }
+    if (typeof r.volumen === 'number' && document.activeElement !== $('volumen')) $('volumen').value = r.volumen;
+    const q = r.panel && r.panel.equipo || {};
+    $('medidas').replaceChildren(...[['Procesador', q.procesador_porcentaje], ['Memoria', q.ram_usada_porcentaje],
+      ['Disco', q.disco_total_gb ? 100 * (1 - q.disco_libre_gb / q.disco_total_gb) : undefined], ['Batería', q.bateria_porcentaje]].filter(x => typeof x[1] === 'number').map(([n, v]) => {
+      v = Math.round(v);
+      const d = nuevo('div', n, (n === 'Batería' ? v < 20 : v > 90) ? 'alta' : '');
+      d.style.setProperty('--v', v + '%');
+      d.append(nuevo('b', v + ' %'), nuevo('i'));
+      return d;
+    }));
+    $('equipo').textContent = '';
+    const p = ['Nimbo', 'Chrome', 'Spotify', 'YouTube', ...(r.programas || []).filter(x => !/^(chrome|spotify|youtube)$/i.test(x))];
+    if (p.join() !== programas) {
+      programas = p.join();
+      $('abrir').replaceChildren(...p.map(n => { const b = nuevo('button', n); b.onclick = () => { P.vibrar(15); if (n === 'Nimbo') mandar({ accion: 'abrir' }).then(() => tostar('Abriendo Nimbo en el PC.')); else decir('abre ' + n); }; return b; }));
+    }
+    $('actualizar').hidden = !(r.version > P.version());
+  }
+  // Una orden suelta desde la pestaña del PC: la respuesta sale abajo, sin voz
+  async function decir(frase) {
+    let dicho = '';
+    try { await pedir('/api/chat', { message: frase, escrito: true, idioma: lengua, canonica: true }, x => { if (x.text) dicho += ' ' + x.text; if (x.error) dicho = x.error; }); tostar(dicho.trim() || 'Hecho.'); }
+    catch (e) { tostar(e.message); }
+  }
+  async function estado() { try { pintar(await pedir('/movil/estado')); } catch (e) { $('equipo').textContent = e.message; } }
+  async function mandar(cuerpo) { try { pintar(await pedir('/movil/pc', cuerpo)); } catch (e) { tostar(e.message); } }
+  async function suena() {
+    try { const r = await pedir('/movil/suena'); $('suena').textContent = r.suena ? r.suena + (r.sonando ? '' : ' (en pausa)') : 'No suena nada en Spotify.'; }
+    catch (e) { $('suena').textContent = 'No sé qué suena ahora.'; }
+  }
+  for (const b of document.querySelectorAll('[data-pc]')) b.onclick = async () => { P.vibrar(15); await mandar({ accion: b.dataset.pc }); setTimeout(suena, 900); };
+  $('cancion').onsubmit = async e => {
+    e.preventDefault();
+    const c = e.target.elements.que, que = c.value.trim();
+    if (!que) return;
+    c.value = ''; c.blur(); tostar('Buscando en Spotify…');
+    await decir('pon ' + que + ' en spotify');
+    setTimeout(suena, 900);
+  };
+  $('volumen').onchange = e => { mandar({ accion: 'volumen', valor: +e.target.value }); e.target.blur(); };
+  $('bloquear').onclick = () => decir('bloquea el pc');
+  setInterval(() => { if (vista === 'pc' && !document.hidden && P.emparejado()) { estado(); suena(); } }, 8000);
+
+  // Qué se enseña según haya PC o no
+  function partes() {
+    const e = P.emparejado(), pro = P.proveedor();
+    for (const x of ['nombre', 'ciudad']) if (document.activeElement !== $(x)) $(x).value = gusto[x];
+    $('conPC').style.display = e ? 'contents' : 'none';
+    $('sinPC').hidden = e;
+    $('sinPC').querySelector('p').textContent = 'Al conectarlo podrás controlar la música, el volumen y los programas, y preguntar por tu correo y tu canal.';
+    for (const b of document.querySelectorAll('#v-ajustes [data-conectar]')) b.hidden = e;
+    $('olvidar').hidden = $('marcaAvisos').hidden = !e;
+    $('marcaAvisos').style.display = e ? '' : 'none';
+    $('pcEstado').textContent = e ? 'Si tu PC está disponible, contesta él. Si está apagado o no llego, contesto yo desde el móvil.' : 'Ahora funciono solo en este móvil.';
+    $('ia').hidden = !!pro;
+    $('quitarIA').hidden = !pro;
+    $('iaEstado').textContent = pro ? `Activada con ${pro}. Sin PC, puedo hablar de cualquier cosa.` : 'Sin PC ya hago recordatorios, llamadas, listas, tiempo, noticias y cuentas. Con una clave gratuita, también converso de cualquier tema.';
+  }
+  $('ia').onsubmit = async e => {
+    e.preventDefault();
+    const c = e.target.elements.clave, pro = P.ponerClave(c.value);
+    c.value = '';
+    if (!pro) { tostar('Esa clave no parece de Groq, Google ni OpenRouter.'); return; }
+    delete gusto.modelo;
+    tostar('Comprobando la clave…');
+    try { gusto.modelo = { pro, id: await elegirModelo() }; guardar(); tostar('Listo: ya puedo conversar sin tu PC.'); }
+    catch (x) { if (/no vale|modelo/.test(x.message)) { P.ponerClave(''); tostar('Esa clave no funciona. Revísala.'); } else tostar('Clave guardada, pero no he podido comprobarla.'); }
+    partes();
+  };
+  $('quitarIA').onclick = () => { P.ponerClave(''); hilo = []; partes(); tostar('Clave quitada.'); };
+  for (const b of document.querySelectorAll('[data-web]')) b.onclick = () => P.abrir(b.dataset.web);
+  $('nombre').value = gusto.nombre;
+  $('ciudad').value = gusto.ciudad;
+  $('nombre').onchange = e => { gusto.nombre = e.target.value.trim(); guardar(); };
+  $('ciudad').onchange = e => { gusto.ciudad = e.target.value.trim(); delete gusto.lugar; guardar(); };
+  let vocesPedidas = false;
+  $('voces').onfocus = () => { if (!vocesPedidas) { vocesPedidas = true; P.voces(); } };
+  $('voces').onchange = async e => { gusto.vozMovil = e.target.value; guardar(); P.ponerVoz(gusto.vozMovil); callar(); despertarAudio(); const t = turno = nuevoTurno(); await hablar(t, T('A su servicio.')); t.completo = true; if (!t.fuentes.size) acabar(t); };
+  $('conexion').onclick = () => ver('ajustes');
+  $('linterna').onclick = async () => { const b = $('linterna'), si = b.getAttribute('aria-pressed') !== 'true'; try { await movil('linterna', { si }); b.setAttribute('aria-pressed', si); } catch (e) { tostar(e.message); } };
+  for (const b of document.querySelectorAll('[data-di]')) b.onclick = () => { porVoz = false; preguntar(b.dataset.di + (/Temporizador/.test(b.dataset.di) ? ' en el móvil' : ''), true); };
+  for (const b of document.querySelectorAll('[data-escribe]')) b.onclick = () => { ver('charla'); const c = $('escribir').elements.frase; c.value = ESCRIBE[lengua] ? ESCRIBE[lengua][b.dataset.escribe.trim()] + ' ' : b.dataset.escribe; c.focus(); };
+
+  const ESCRIBE = {
+    en: { 'Llama a': 'Call', 'Manda un WhatsApp a': 'Send a WhatsApp to', 'Recuérdame': 'Remind me to', 'Llévame a': 'Take me to' },
+    fr: { 'Llama a': 'Appelle', 'Manda un WhatsApp a': 'Envoie un WhatsApp à', 'Recuérdame': 'Rappelle-moi de', 'Llévame a': 'Emmène-moi à' },
+    pt: { 'Llama a': 'Liga a', 'Manda un WhatsApp a': 'Envia um WhatsApp a', 'Recuérdame': 'Lembra-me de', 'Llévame a': 'Leva-me a' },
+    de: { 'Llama a': 'Ruf an:', 'Manda un WhatsApp a': 'Schick eine WhatsApp an', 'Recuérdame': 'Erinnere mich an', 'Llévame a': 'Bring mich nach' },
+    it: { 'Llama a': 'Chiama', 'Manda un WhatsApp a': 'Manda un WhatsApp a', 'Recuérdame': 'Ricordami di', 'Llévame a': 'Portami a' } };
+
+  /* ---------- Ajustes ---------- */
+  const TEMAS = { azul: [0.16, 0.86, 1], rojo: [1, 0.4, 0.3], dorado: [1, 0.74, 0.28], verde: [0.3, 1, 0.62], violeta: [0.72, 0.52, 1] };
+  function tema(t) {
+    gusto.tema = t in TEMAS ? t : 'azul';
+    document.documentElement.dataset.tema = gusto.tema;
+    for (const b of $('colores').children) b.setAttribute('aria-pressed', b.dataset.t === gusto.tema);
+    guardar();
+  }
+  $('colores').append(...Object.entries(TEMAS).map(([t, c]) => { const b = nuevo('button'); b.dataset.t = t; b.setAttribute('aria-label', 'Color ' + t); b.style.setProperty('--m', c.map(x => Math.round(x * 255)).join(' ')); b.onclick = () => tema(t); return b; }));
+  tema(gusto.tema);
+  $('conVoz').checked = gusto.voz;
+  $('seguido').checked = gusto.seguido;
+  $('conAvisos').checked = P.avisos();
+  $('conVoz').onchange = e => { gusto.voz = e.target.checked; guardar(); };
+  $('seguido').onchange = e => { gusto.seguido = e.target.checked; guardar(); };
+  $('conAvisos').onchange = e => P.ponerAvisos(e.target.checked);
+  $('actualizar').onclick = () => { $('actualizar').disabled = true; tostar('Bajando la versión nueva…'); P.actualizar(); };
+  $('version').textContent = 'Versión ' + P.version();
+  $('olvidar').onclick = () => {
+    const b = $('olvidar');
+    clearTimeout(olvidoT);
+    if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = 'Pulsa otra vez para confirmar'; olvidoT = setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Desconectar del PC'; }, 4000); return; }
+    P.olvidar(); gusto.solo = true; guardar(); conectado(false); partes(); tostar('Desconectado del PC.');
+  };
+
+  const IDEAS = ['Ponme al día', '¿Qué tiempo hace?', '¿Tengo correo?', '¿Tengo subs nuevos?', '¿Qué suena?', 'Pon música', 'Llámame en 10 minutos', 'Enciende la linterna'];
+  const IDEAS_SOLO = ['¿Qué tiempo hace?', 'Noticias', '¿Qué hay en la compra?', 'Llámame en 10 minutos', 'Enciende la linterna', '¿Qué puedes hacer?'];
+  const SOLO_ES = ['Ponme al día', '¿Tengo correo?', '¿Tengo subs nuevos?'];      // correo y canal, de momento, solo en español
+  const vale = t => lengua === 'es' || !SOLO_ES.includes(t);
+  let ideasDe = null;
+  function ideas() {
+    const e = P.emparejado();
+    if (ideasDe === e) return;
+    ideasDe = e;
+    $('ideas').replaceChildren(...(e ? IDEAS : IDEAS_SOLO).filter(vale).map(t => { const b = nuevo('button', t); b.onclick = () => { porVoz = false; preguntar(t, true); }; return b; }));
+  }
+
+  /* ---------- Esfera: partículas en la gráfica del móvil ---------- */
+  const lienzo = $('esfera'), gl = lienzo.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' });
+  let luces = null;
+  const VS = `attribute vec4 p; uniform vec2 pant; uniform float t, giro, voz, anillo, oye, k; varying float br;
+    void main() {
+      vec3 q = p.xyz * (p.w > 1.5 ? 1. : 1. + voz * .07 * sin(p.x * 9. + t * 7.) * sin(p.y * 8. - t * 5.));
+      float a = atan(p.z, p.x);
+      vec3 r = vec3(cos(a) * (1.02 + .16 * p.y), .1 * sin(a * 3. + t * 3.), sin(a) * (1.02 + .16 * p.y));
+      if (p.w < 1.5) q = mix(q, r, anillo);
+      float g = p.w > 1.5 ? giro * (p.w > 2.5 ? -1.5 : 1.1) : giro, c = cos(g), s = sin(g);
+      if (p.w > 1.5) q = vec3(q.x * c - q.y * s, q.x * s + q.y * c, 0.);
+      else { q = vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c); float i = .35; q = vec3(q.x, q.y * cos(i) - q.z * sin(i), q.y * sin(i) + q.z * cos(i)); }
+      float d = 1. / (2.6 - q.z), R = .7 * (1. + voz * .1 + oye * .03) * min(pant.x, pant.y);
+      gl_Position = vec4(q.xy * d * 2.6 * R / pant, 0., 1.);
+      br = p.w > 1.5 ? .5 : .12 + .6 * smoothstep(-1., 1., q.z) + voz * .3;
+      gl_PointSize = k * (p.w > 1.5 ? 1.7 : 1.2 + 2.1 * smoothstep(-1., 1., q.z));
+    }`;
+  const FS = `precision mediump float; uniform vec3 color; varying float br;
+    void main() { float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .1, d) * br; gl_FragColor = vec4(mix(color, vec3(1.), br * .3) * a, a); }`;
+  function prepararLuces() {
+    if (!gl) return;
+    const prog = gl.createProgram();
+    for (const [tipo, fuente] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+      const x = gl.createShader(tipo);
+      gl.shaderSource(x, fuente); gl.compileShader(x); gl.attachShader(prog, x);
+    }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { luces = null; return; }
+    const N = 1900, datos = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963, f = i % 5 ? 1 : 0.2 + Math.random() * 0.7;
+      datos.push(Math.cos(a) * r * f, y * f, Math.sin(a) * r * f, 1);
+    }
+    for (const [radio, desde, hasta, w] of [[1.2, 0, 1.6, 2], [1.2, 2.4, 3.3, 2], [1.2, 4.2, 5.6, 2], [1.3, 0.5, 1.2, 3], [1.3, 2.2, 4.4, 3]])
+      for (let a = desde; a < hasta; a += 0.012) datos.push(Math.cos(a) * radio, Math.sin(a) * radio, 0, w);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.STATIC_DRAW);
+    gl.useProgram(prog);
+    const p = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 4, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    luces = { n: datos.length / 4, u: Object.fromEntries(['pant', 't', 'giro', 'voz', 'anillo', 'oye', 'k', 'color'].map(x => [x, gl.getUniformLocation(prog, x)])) };
+  }
+  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); luces = null; });
+  lienzo.addEventListener('webglcontextrestored', prepararLuces);
+  prepararLuces();
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)'), color = [...TEMAS[gusto.tema]];
+  let giro = 0, fuerza = 0, anillo = 0, antes = 0;
+  function dibujar(ahora) {
+    requestAnimationFrame(dibujar);
+    const activo = oye || turno;
+    if (document.hidden || lienzo.hidden || !luces || ahora - antes < (activo ? 15 : 32)) return;
+    const dt = Math.min(0.1, (ahora - antes) / 1000);
+    antes = ahora;
+    const k = Math.min(devicePixelRatio || 1, 2), w = Math.round(lienzo.clientWidth * k), h = Math.round(lienzo.clientHeight * k);
+    if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+    let meta = oye ? nivel : 0;
+    if (audio && turno && turno.fuentes.size) {
+      audio.a.getFloatTimeDomainData(audio.onda);
+      let s = 0;
+      for (const v of audio.onda) s += v * v;
+      meta = Math.min(1, Math.sqrt(s / audio.onda.length) * 5);
+    }
+    fuerza += (meta - fuerza) * Math.min(1, dt * 12);
+    const piensa = !!turno && !turno.fuentes.size && !turno.texto;
+    anillo += ((piensa ? 1 : 0) - anillo) * Math.min(1, dt * 5);
+    giro += dt * (quieto.matches ? 0.05 : 0.3 + anillo * 1.4 + fuerza);
+    TEMAS[gusto.tema].forEach((x, i) => { color[i] += (x - color[i]) * Math.min(1, dt * 5); });
+    const u = luces.u;
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(u.pant, w, h);
+    gl.uniform1f(u.t, ahora / 1000 % 1000);
+    gl.uniform1f(u.giro, giro % 251.327);
+    gl.uniform1f(u.voz, fuerza);
+    gl.uniform1f(u.anillo, anillo);
+    gl.uniform1f(u.oye, oye ? 1 : 0);
+    gl.uniform1f(u.k, k);
+    gl.uniform3fv(u.color, color);
+    gl.drawArrays(gl.POINTS, 0, luces.n);
+  }
+  requestAnimationFrame(dibujar);
+
+  function empezar() {
+    clearInterval(buscando);
+    $('entrada').hidden = $('bienvenida').hidden = true;
+    $('cabecera').hidden = false;
+    vista = '';
+    ver('charla');
+    $('pie').hidden = false;
+    $('conAvisos').checked = P.avisos();
+    if (P.emparejado()) estado(); else conectado(false);
+  }
+  if (listo()) empezar(); else entrar();
+  const fallo = P.fallo();
+  if (fallo && listo()) poner('el mal', 'La app se cerró por un error y he apagado los avisos. Detalle: ' + fallo);
+  Idiomas.vigilar(document);
+})();
+</script>
+</body>
+</html>

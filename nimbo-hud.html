@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbo</title>
+<link rel="icon" href="/favicon.ico" sizes="256x256">
+<style>
+  :root { --luz: 0 212 255; --vivo: 56 249 255; --tenue: 150 234 252; --claro: 184 243 255; }
+  :root[data-tema="rojo"] { --luz: 255 60 40; --vivo: 255 104 84; --tenue: 255 176 164; --claro: 255 214 206; }
+  :root[data-tema="dorado"] { --luz: 255 170 30; --vivo: 255 200 84; --tenue: 246 214 154; --claro: 255 236 200; }
+  :root[data-tema="verde"] { --luz: 30 230 130; --vivo: 90 255 170; --tenue: 164 240 200; --claro: 208 255 228; }
+  :root[data-tema="violeta"] { --luz: 160 100 255; --vivo: 190 146 255; --tenue: 212 190 252; --claro: 234 222 255; }
+  :root[data-tema="blanco"] { --luz: 170 205 235; --vivo: 226 242 255; --tenue: 196 216 232; --claro: 238 247 255; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #02070f; }
+  body { color: rgb(var(--vivo)); font: 12px/1.4 Consolas, "Cascadia Mono", Menlo, monospace; }
+
+  .rejilla {
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgb(var(--luz) / .05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--luz) / .05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(circle at center, #000 20%, transparent 85%);
+    mask-image: radial-gradient(circle at center, #000 20%, transparent 85%);
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  #fondo { opacity: .5; transition: opacity 1s; }
+  #fondo[hidden] { display: none; }
+
+  footer {
+    position: fixed; left: 28px; right: 28px; bottom: 22px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  }
+  footer > :first-child { justify-self: start; }
+  footer > :last-child { justify-self: end; }
+  .estado { letter-spacing: .28em; white-space: nowrap; text-shadow: 0 0 12px rgb(var(--luz) / .8); }
+
+  button {
+    font: inherit; letter-spacing: .08em; color: rgb(var(--tenue) / .8);
+    background: rgb(var(--luz) / .04); border: 1px solid rgb(var(--luz) / .25);
+    padding: 9px 14px; cursor: pointer; white-space: nowrap;
+    transition: color .2s, border-color .2s, background .2s;
+  }
+  button:hover, button[aria-pressed="true"] { color: rgb(var(--vivo)); border-color: rgb(var(--vivo) / .7); background: rgb(var(--luz) / .1); }
+  button:focus-visible { outline: 2px solid rgb(var(--vivo)); outline-offset: 3px; }
+  button:disabled { opacity: .5; cursor: wait; }
+
+  #reloj { position: fixed; left: 28px; top: 24px; letter-spacing: .14em; color: rgb(var(--tenue) / .75); }
+  #reloj b { display: block; font-size: 30px; font-weight: normal; letter-spacing: .08em; color: rgb(var(--claro)); text-shadow: 0 0 18px rgb(var(--luz) / .7); }
+
+  #aviso {
+    position: fixed; left: 24px; right: 24px; bottom: 74px; text-align: center;
+    max-width: 72ch; margin: 0 auto; font-size: 14px; text-wrap: balance;
+    color: rgb(var(--claro)); opacity: 0; transition: opacity .4s; pointer-events: none;
+  }
+  #aviso.visible { opacity: 1; }
+
+  .derecha { display: flex; gap: 10px; }
+  .panel {
+    color-scheme: dark; scrollbar-width: thin; scrollbar-color: rgb(var(--luz) / .4) transparent;
+    background: rgba(2, 14, 26, .86); border: 1px solid rgb(var(--luz) / .35); color: rgb(var(--claro));
+    box-shadow: 0 0 40px rgb(var(--luz) / .12), inset 0 0 30px rgb(var(--luz) / .05);
+  }
+  .panel h2 { font-size: 12px; font-weight: normal; letter-spacing: .2em; text-transform: uppercase; color: rgb(var(--vivo)); }
+  .cerrar { padding: 2px 9px; font-size: 15px; line-height: 1.3; }
+
+  #tarjeta {
+    position: fixed; right: 28px; top: 28px; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 170px);
+    overflow: auto; padding: 16px 18px; opacity: 0; visibility: hidden; transform: translateX(24px);
+    transition: opacity .35s, transform .35s, visibility .35s;
+  }
+  #tarjeta.visible { opacity: 1; visibility: visible; transform: none; }
+  #tarjeta header, #ajustes header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #tarjeta ul { list-style: none; padding: 0; margin-top: 10px; }
+  #tarjeta li { padding: 9px 0; border-top: 1px solid rgb(var(--luz) / .15); font-size: 13px; overflow-wrap: anywhere; }
+  #tarjeta i { display: block; height: 3px; margin-top: 6px; background: rgb(var(--luz) / .12); overflow: hidden; }
+  #tarjeta i::after {
+    content: ''; display: block; height: 100%; width: calc(var(--parte) * 100%); min-width: 2px; background: rgb(var(--vivo));
+    box-shadow: 0 0 8px rgb(var(--vivo)); animation: crecer .9s cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+  @keyframes crecer { from { width: 0; } }
+  #tarjeta .frase { display: inline; padding: 1px 6px; margin: 2px 0; font-size: 11px; letter-spacing: 0; white-space: normal; text-align: left; line-height: 1.5; }
+  #tarjeta a { color: inherit; text-decoration: none; }
+  #tarjeta a:hover, #tarjeta a:focus-visible { color: rgb(var(--vivo)); text-decoration: underline; }
+  #tarjeta small { display: block; margin-top: 2px; color: rgb(var(--tenue) / .7); font-size: 11px; }
+
+  #borrador {
+    position: fixed; left: 28px; top: 28px; width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 110px);
+    overflow: auto; padding: 16px 18px;
+  }
+  #borrador p { margin: 6px 0 10px; font-size: 11px; color: rgb(var(--tenue) / .8); overflow-wrap: anywhere; }
+  #borrador label { display: block; margin-bottom: 10px; font-size: 11px; color: rgb(var(--tenue) / .85); }
+  #borrador div { display: flex; gap: 10px; }
+  #borrador .mal { color: #ffb48a; }
+
+  #ajustes {
+    position: fixed; inset: 0 0 0 auto; margin: 0; width: min(720px, 100vw); height: 100vh; max-width: none; max-height: none;
+    padding: 0; overflow: hidden; border-width: 0 0 0 1px; background: rgba(2, 12, 22, .94);
+  }
+  #ajustes[open] {
+    display: grid; grid-template: auto minmax(0, 1fr) / 172px minmax(0, 1fr); animation: deslizar .32s cubic-bezier(.2, .8, .2, 1);
+  }
+  @keyframes deslizar { from { transform: translateX(48px); opacity: 0; } }
+  [data-movimiento="suave"] #ajustes { animation: none; }
+  #bienvenida[open] { position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 26px; }
+  #bienvenida::backdrop { background: rgba(1, 5, 12, .55); }
+  #bienvenida h2 { font-size: 20px; font-weight: normal; color: rgb(var(--claro)); margin-bottom: 8px; }
+  #bienvenida p { font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+  #bienvenida label { display: block; font-size: 13px; margin-bottom: 14px; }
+  #bienvenida a { color: rgb(var(--claro)); }
+  #bienvenida div { display: flex; justify-content: flex-end; gap: 10px; }
+  #bienvenida .principal { color: #02070f; background: rgb(var(--vivo)); }
+  #bienvenida .resultado:empty { display: none; }
+  #ajustes::backdrop { background: rgba(1, 5, 12, .25); }
+  #ajustes header { grid-column: 1 / -1; padding: 16px 20px; border-bottom: 1px solid rgb(var(--luz) / .25); }
+  #ajustes header #buscarAjuste { flex: 1; width: auto; max-width: 300px; margin: 0 0 0 auto; }
+  #ajustes nav { display: flex; flex-direction: column; padding: 12px 0; overflow: auto; border-right: 1px solid rgb(var(--luz) / .15); }
+  #ajustes nav button { padding: 11px 18px; text-align: left; border: 0; border-left: 2px solid transparent; background: none; letter-spacing: .02em; font-size: 13px; }
+  #ajustes nav button:hover { background: rgb(var(--luz) / .07); }
+  #ajustes nav button[aria-current="true"] { color: rgb(var(--claro)); border-left-color: rgb(var(--vivo)); background: linear-gradient(90deg, rgb(var(--luz) / .16), transparent); }
+  #cuerpoAjustes { overflow: auto; scrollbar-width: thin; }
+  #ajustes section[hidden], #sinAjustes[hidden] { display: none; }
+  #sinAjustes { padding: 20px; }
+  #ajustes fieldset { flex: 1 1 100%; border: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+  #ajustes legend { float: left; font-size: 13px; color: rgb(var(--claro)); padding: 0; flex: 1 1 170px; }
+  #ajustes legend small { display: block; font-size: 11px; color: rgb(var(--tenue) / .7); }
+  #ajustes fieldset > div { display: flex; flex-wrap: wrap; border: 1px solid rgb(var(--luz) / .3); }
+  #ajustes fieldset label { flex: none; cursor: pointer; }
+  #ajustes fieldset input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+  #ajustes fieldset span { display: block; padding: 8px 13px; font-size: 12px; transition: background .2s, color .2s; }
+  #ajustes fieldset label:hover span { background: rgb(var(--luz) / .1); }
+  #ajustes fieldset input:checked + span { color: #02070f; background: rgb(var(--vivo)); }
+  #ajustes fieldset input:focus-visible + span { outline: 2px solid rgb(var(--claro)); outline-offset: 2px; }
+  #ajustes .colores span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--muestra); box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
+  [data-color="azul"] { --muestra: #38f9ff; } [data-color="rojo"] { --muestra: #ff6854; } [data-color="dorado"] { --muestra: #ffc854; }
+  [data-color="verde"] { --muestra: #5affaa; } [data-color="violeta"] { --muestra: #be92ff; } [data-color="blanco"] { --muestra: #e2f2ff; }
+  #ajustes [data-accion="movil"] .resultado { font-size: 15px; color: rgb(var(--claro)); user-select: text; }
+  #ajustes .ancha { flex: 1 1 100%; }
+  #estadoAjustes { list-style: none; padding: 0; }
+  #estadoAjustes button {
+    width: 100%; display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; text-align: left; white-space: normal;
+    padding: 12px 4px; border-width: 0 0 1px; background: none; letter-spacing: 0; font-size: 13px; color: rgb(var(--claro));
+  }
+  #estadoAjustes button:hover { background: rgb(var(--luz) / .07); }
+  #estadoAjustes button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgb(var(--tenue) / .6); }
+  #estadoAjustes .ok::before { background: rgb(var(--vivo)); border-color: transparent; box-shadow: 0 0 8px rgb(var(--vivo)); }
+  #estadoAjustes span { color: rgb(var(--tenue) / .8); font-size: 12px; text-align: right; }
+  #datos.visible { transition: opacity .3s; } body:has(#ajustes[open]) :is(#datos, .estado, #arranque) { opacity: 0; }
+  @media (max-width: 720px) {
+    #ajustes[open] { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+    #ajustes nav { flex-direction: row; padding: 0; border-right: 0; border-bottom: 1px solid rgb(var(--luz) / .15); }
+    #ajustes nav button { border-left: 0; border-bottom: 2px solid transparent; }
+    #ajustes nav button[aria-current="true"] { border-bottom-color: rgb(var(--vivo)); }
+  }
+  #ajustes section { padding: 16px 20px; border-bottom: 1px solid rgb(var(--luz) / .12); }
+  #ajustes h3 { font-size: 13px; font-weight: normal; letter-spacing: .06em; color: rgb(var(--claro)); margin-bottom: 4px; }
+  #ajustes p { font-size: 12px; line-height: 1.5; color: rgb(var(--tenue) / .8); margin-bottom: 10px; }
+  #ajustes a { color: rgb(var(--vivo)); }
+  #ajustes form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  #ajustes label { flex: 1 1 170px; font-size: 11px; color: rgb(var(--tenue) / .85); }
+  #ajustes input, #ajustes select, #bienvenida input, #bienvenida select, #borrador input, #borrador textarea {
+    display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 13px Consolas, "Cascadia Mono", monospace;
+    color: rgb(var(--claro)); background: rgb(var(--luz) / .06); border: 1px solid rgb(var(--luz) / .3);
+  }
+  #ajustes input[type="range"] { padding: 0; accent-color: rgb(var(--vivo)); }
+  #ajustes option { background: #03121f; }
+  #borrador textarea { resize: vertical; }
+  #ajustes input:focus-visible, #ajustes select:focus-visible, #borrador :is(input, textarea):focus-visible { outline: 2px solid rgb(var(--vivo)); outline-offset: 1px; }
+  #ajustes .lista { list-style: none; padding: 0; }
+  #ajustes .lista li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;
+    padding: 6px 6px 6px 12px; background: rgb(var(--luz) / .07); font-size: 13px; overflow-wrap: anywhere;
+  }
+  #ajustes .lista button { padding: 4px 10px; }
+  #ajustes .resultado { flex: 1 1 100%; margin: 0; min-height: 1.5em; }
+  #ajustes .resultado.mal { color: #ffb48a; }
+  [data-movimiento="suave"] #tarjeta { transition: none; } [data-movimiento="suave"] #tarjeta i::after { animation: none; }
+
+  @media (max-width: 720px) {
+    #reloj { left: 16px; top: 14px; }
+    #tarjeta { right: 16px; top: 16px; max-height: 40vh; }
+    footer { grid-template-columns: 1fr 1fr; left: 16px; right: 16px; bottom: 16px; }
+    .estado { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+    #aviso { bottom: 100px; }
+  }
+
+  #datos {
+    position: fixed; left: 28px; top: 112px; width: 220px; display: grid; gap: 14px; pointer-events: none;
+    color: rgb(var(--tenue) / .85); transition: opacity .6s; opacity: 0;
+  }
+  #datos.visible { opacity: 1; }
+  #datos section { border-left: 2px solid rgb(var(--luz) / .4); padding-left: 12px; }
+  #datos section:empty { display: none; }
+  #datos h2 { font-size: 11px; font-weight: normal; color: rgb(var(--tenue) / .6); margin-bottom: 4px; }
+  #datos .medida { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-top: 5px; }
+  #datos .medida i { grid-column: 1 / -1; height: 3px; background: rgb(var(--luz) / .15); }
+  #datos .medida i::after { content: ""; display: block; height: 100%; width: calc(var(--v) * 1%); background: rgb(var(--vivo)); transition: width .8s; }
+  #datos .medida.alta i::after { background: #ffb347; }
+  #datos b { font-weight: normal; color: rgb(var(--claro)); font-variant-numeric: tabular-nums; }
+  #datos .grande { font-size: 24px; line-height: 1.2; }
+  #datos svg { display: block; width: 100%; height: 30px; margin-top: 8px; }
+  #datos polyline { fill: none; stroke: rgb(var(--vivo) / .8); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  #datos li { list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  #datos li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #datos ul { padding: 0; }
+  body:has(#borrador:not([hidden])) #datos, :root[data-panel="no"] #datos { display: none; }
+
+  #arranque {
+    position: fixed; left: 28px; bottom: 84px; width: 340px; padding: 0; list-style: none; pointer-events: none;
+    color: rgb(var(--tenue) / .9); transition: opacity .8s; opacity: 0;
+  }
+  #arranque.visible { opacity: 1; }
+  #arranque li { display: flex; justify-content: space-between; gap: 12px; animation: entrar .25s both; }
+  #arranque b { font-weight: normal; color: rgb(var(--vivo)); }
+  @keyframes entrar { from { opacity: 0; transform: translateX(-10px); } }
+  [data-movimiento="suave"] #arranque li { animation: none; }
+  @media (max-width: 900px), (max-height: 620px) { #datos, #arranque { display: none; } }
+  /* Para escribirle: aparece al empezar a teclear */
+  #escribir {
+    position: fixed; left: 0; right: 0; bottom: 72px; width: min(560px, calc(100vw - 32px)); margin: 0 auto; z-index: 2;
+    display: flex; gap: 8px; padding: 8px; animation: subir .25s cubic-bezier(.2, .8, .2, 1);
+  }
+  #escribir[hidden] { display: none; }
+  #escribir input { flex: 1; min-width: 0; padding: 8px 10px; border: 0; outline: 0; background: none; color: rgb(var(--claro)); font: 15px Consolas, "Cascadia Mono", monospace; }
+  #escribir input::placeholder { color: rgb(var(--tenue) / .55); }
+  #escribir:focus-within { border-color: rgb(var(--vivo) / .8); box-shadow: 0 0 34px rgb(var(--luz) / .3); }
+  body:has(#escribir:not([hidden])) #aviso { bottom: 138px; }
+  @keyframes subir { from { opacity: 0; transform: translateY(14px); } }
+  [data-movimiento="suave"] #escribir { animation: none; }
+  @media (max-width: 720px) { #escribir { bottom: 98px; } body:has(#escribir:not([hidden])) #aviso { bottom: 162px; } }
+  @media (max-width: 620px) { #pantalla { display: none; } }
+  /* Mini-Nimbo: solo la esfera y lo que dice */
+  @media (max-width: 420px) and (max-height: 420px) {
+    #reloj, footer .derecha, footer button, .rejilla { display: none; }
+    footer { display: block; text-align: center; bottom: 10px; }
+    #aviso { bottom: 34px; font-size: 11px; max-height: 4.2em; overflow: hidden; }
+    #escribir { bottom: 8px; width: calc(100vw - 16px); } body:has(#escribir:not([hidden])) #aviso { bottom: 62px; }
+    body:has(#escribir:not([hidden])) footer { display: none; }
+    #tarjeta, #borrador { left: 8px; right: 8px; top: 8px; width: auto; max-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<div class="rejilla"></div>
+<canvas id="fondo" aria-hidden="true" hidden></canvas>
+<canvas id="lienzo" aria-label="Esfera holográfica de Nimbo" role="img"></canvas>
+<div id="reloj" aria-hidden="true"><b></b><span></span></div>
+<div id="datos" aria-hidden="true">
+  <section id="datosEquipo"></section><section id="datosTiempo"></section>
+  <section id="datosAvisos"></section><section id="datosDia"></section>
+</div>
+<ul id="arranque" aria-hidden="true"></ul>
+<p id="aviso" role="status"></p>
+<footer>
+  <button id="nucleo" type="button" aria-pressed="false">Activar núcleo</button>
+  <span class="estado">Nimbo // <span id="estado">EN REPOSO</span></span>
+  <span class="derecha">
+    <button id="teclado" type="button" aria-expanded="false" aria-controls="escribir">Escribir</button>
+    <button id="engranaje" type="button">Ajustes</button>
+    <button id="pantalla" type="button">Pantalla completa [F11]</button>
+  </span>
+</footer>
+<form id="escribir" class="panel" hidden>
+  <input name="frase" maxlength="1000" autocomplete="off" placeholder="Escribe a Nimbo…" aria-label="Escribe a Nimbo">
+  <button type="submit">Enviar</button>
+</form>
+
+<aside id="tarjeta" class="panel" aria-live="off">
+  <header><h2></h2><button class="cerrar" type="button" aria-label="Cerrar tarjeta">×</button></header>
+  <ul></ul>
+</aside>
+
+<form id="borrador" class="panel" hidden aria-labelledby="tituloBorrador">
+  <h2 id="tituloBorrador">Borrador de correo</h2>
+  <p>Desde <span id="borradorCuenta"></span>. No se envía hasta que lo confirmes.</p>
+  <label>Para<input name="para" type="email" required maxlength="200" autocomplete="off"></label>
+  <label>Asunto<input name="asunto" maxlength="200" autocomplete="off"></label>
+  <label>Mensaje<textarea name="texto" rows="6" required maxlength="8000"></textarea></label>
+  <div><button type="submit">Enviar</button><button type="button" id="descartar">Descartar</button></div>
+  <p class="resultado" role="status"></p>
+</form>
+
+<dialog id="bienvenida" class="panel" aria-labelledby="tituloBienvenida">
+  <form>
+    <h2 id="tituloBienvenida">Hola, soy Nimbo</h2>
+    <p>Esto se hace una sola vez. Todo se puede cambiar después en Ajustes.</p>
+    <label>Idioma<select name="idioma" data-sin-traducir><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></label>
+    <label>Cómo te llama<input name="trato" maxlength="40" autocomplete="off"></label>
+    <label>Tu ciudad, para el tiempo<input name="ciudad" maxlength="60" autocomplete="off"></label>
+    <label>Clave de IA gratuita (opcional)<input name="clave" type="password" maxlength="300" autocomplete="off"></label>
+    <p class="nota">Sin clave ya hace alarmas, listas, música, tiempo y noticias. Con ella, además, conversa de todo. Consíguela en <span data-sin-traducir><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>, <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google Gemini</a>, <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a></span></p>
+    <p class="resultado" role="status"></p>
+    <div><button type="button" class="luego">Más tarde</button><button class="principal">Empezar</button></div>
+  </form>
+</dialog>
+<dialog id="ajustes" class="panel" aria-labelledby="tituloAjustes">
+  <header><h2 id="tituloAjustes">Ajustes</h2>
+    <input id="buscarAjuste" type="search" placeholder="Buscar un ajuste" aria-label="Buscar un ajuste" autocomplete="off">
+    <button class="cerrar" type="button" aria-label="Cerrar ajustes">×</button></header>
+  <nav aria-label="Secciones de ajustes"><button type="button" data-ir="estado">Estado</button><button type="button" data-ir="general">General</button><button type="button" data-ir="voz">Voz</button><button type="button" data-ir="aspecto">Aspecto</button><button type="button" data-ir="apertura">Palmadas y música</button><button type="button" data-ir="avisos">Avisos</button><button type="button" data-ir="cuentas">Cuentas</button><button type="button" data-ir="movil">Móvil</button><button type="button" data-ir="apps">Apps y webs</button></nav>
+  <div id="cuerpoAjustes">
+  <section data-grupo="estado">
+    <h3>Todo de un vistazo</h3>
+    <p>Pulsa cualquiera para configurarlo.</p>
+    <ul id="estadoAjustes"></ul>
+  </section>
+  <section data-grupo="general">
+    <h3>Perfil</h3>
+    <form data-accion="perfil">
+      <label>Cómo te llama<input name="trato" maxlength="40" placeholder="Tu nombre" autocomplete="off"></label>
+      <label>Tu ciudad, para el tiempo<input name="ciudad" maxlength="60" placeholder="Sevilla" autocomplete="off"></label>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="general">
+    <h3>Idioma</h3>
+    <p>Al cambiarlo se recarga la página.</p>
+    <form data-accion="idioma">
+      <label>Idioma<select name="idioma" data-sin-traducir><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></label>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="general">
+    <h3>Inteligencia</h3>
+    <p>Con una clave gratuita, Nimbo conversa de cualquier tema. Entra en la web de uno de estos servicios con tu cuenta, crea una clave y pégala aquí. Se guarda cifrada en este equipo y tus preguntas irán a ese servicio.</p>
+    <p data-sin-traducir><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google Gemini</a> · <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a></p>
+    <p id="estadoIA"></p>
+    <form data-accion="ia">
+      <label>Clave (vacía para quitarla)<input name="clave" type="password" maxlength="300" autocomplete="off"></label>
+      <button>Conectar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="general">
+    <h3>Copia de seguridad</h3>
+    <p>Cada día se guardan tus listas, avisos, notas y ajustes en la carpeta copias; se conservan siete días. Si algo se estropea, puedes volver
+      a la última copia de un día anterior. Lo actual se guarda antes, así que no se pierde.</p>
+    <form data-accion="restaurar">
+      <button>Volver a ayer</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="general">
+    <h3>Tu privacidad</h3>
+    <p>Las contraseñas y direcciones secretas se guardan cifradas en este equipo y solo se usan para conectar con cada
+      servicio. El contenido del correo, del calendario y de tu canal no se envía al modelo de lenguaje ni a ElevenLabs.</p>
+  </section>
+  <section data-grupo="voz">
+    <h3>Voz</h3>
+    <p>La británica es una voz de estudio de ElevenLabs hablando español. Usa la clave de tu archivo .env y una cuota
+      gratuita mensual; al agotarse, sigue la local. Lo que lee de tu correo y calendario suena siempre con la local.</p>
+    <form id="ajustesVoz">
+      <label>Voz<select name="voz">
+        <option value="cine">Mayordomo de cine</option>
+        <option value="local">Española, la de siempre</option>
+        <option value="george">Británica cálida (George)</option>
+        <option value="daniel">Británica formal (Daniel)</option>
+      </select></label>
+      <label>Carácter<select name="estilo">
+        <option value="cine">Asistente de cine</option>
+        <option value="mayordomo">Mayordomo</option>
+        <option value="grave">Muy grave</option>
+        <option value="androide">Androide</option>
+        <option value="natural">Natural, sin efectos</option>
+      </select></label>
+      <label>Cuándo responde<select name="atencion">
+        <option value="nombre">Cuando digo «Nimbo»</option>
+        <option value="siempre">A todo lo que oiga</option>
+      </select></label>
+      <label>Volumen<input name="volumen" type="range" min="0.1" max="0.8" step="0.05"></label>
+      <label>Velocidad y tono (voz local)<input name="velocidad" type="range" min="0.8" max="1.05" step="0.01"></label>
+      <button type="button" id="probarVoz">Escuchar</button><button type="reset">Restablecer</button>
+      <p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="aspecto">
+    <h3>Aspecto</h3>
+    <p>Los cambios se ven al momento. También de viva voz: «alerta roja», «tema dorado», «quita el panel» o «ponte en la esquina».</p>
+    <form id="ajustesAspecto">
+      <fieldset class="opciones colores"><legend>Color</legend><div><label data-color="azul"><input type="radio" name="tema" value="azul"><span>Azul</span></label><label data-color="rojo"><input type="radio" name="tema" value="rojo"><span>Rojo</span></label><label data-color="dorado"><input type="radio" name="tema" value="dorado"><span>Dorado</span></label><label data-color="verde"><input type="radio" name="tema" value="verde"><span>Verde</span></label><label data-color="violeta"><input type="radio" name="tema" value="violeta"><span>Violeta</span></label><label data-color="blanco"><input type="radio" name="tema" value="blanco"><span>Blanco</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Fondo</legend><div><label><input type="radio" name="fondo" value="rejilla"><span>Cuadrícula</span></label><label><input type="radio" name="fondo" value="estrellas"><span>Hiperespacio</span></label><label><input type="radio" name="fondo" value="matrix"><span>Matrix</span></label><label><input type="radio" name="fondo" value="nieve"><span>Nieve</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Panel de datos</legend><div><label><input type="radio" name="panel" value="si"><span>Visible</span></label><label><input type="radio" name="panel" value="no"><span>Oculto</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Efectos de sonido</legend><div><label><input type="radio" name="sonidos" value="si"><span>Activados</span></label><label><input type="radio" name="sonidos" value="no"><span>Desactivados</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Movimiento</legend><div><label><input type="radio" name="movimiento" value="completo"><span>Completo</span></label><label><input type="radio" name="movimiento" value="suave"><span>Suave</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>La hora en reposo<small>Las partículas dibujan la hora cuando nadie habla.</small></legend><div><label><input type="radio" name="reposo" value="si"><span>De vez en cuando</span></label><label><input type="radio" name="reposo" value="no"><span>Nunca</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Calidad<small>En automática se adapta al equipo. Ahorro gasta menos si juegas a la vez.</small></legend><div><label><input type="radio" name="calidad" value="auto"><span>Automática</span></label><label><input type="radio" name="calidad" value="alta"><span>Alta</span></label><label><input type="radio" name="calidad" value="ahorro"><span>Ahorro</span></label></div></fieldset>
+    </form>
+  </section>
+  <section data-grupo="apertura">
+    <h3>Palmadas, voz y música</h3>
+    <p>De viva voz: «cambia la canción de las palmadas a Thunderstruck» o «desactiva las palmadas». Si no reconoce tu voz, abre
+      entrenar_voz.bat en la carpeta de Nimbo.</p>
+    <form data-accion="apertura">
+      <fieldset class="opciones"><legend>Abrir con dos palmadas</legend><div><label><input type="radio" name="palmadas" value="si"><span>Sí</span></label><label><input type="radio" name="palmadas" value="no"><span>No</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Abrir con «Nimbo, despierta»</legend><div><label><input type="radio" name="voz" value="si"><span>Sí</span></label><label><input type="radio" name="voz" value="no"><span>No</span></label></div></fieldset>
+      <label class="ancha">Canción de las palmadas (vacía para ninguna)<input name="cancion" maxlength="100" autocomplete="off" placeholder="Back In Black, de AC/DC"></label>
+      <fieldset class="opciones"><legend>Abrir a pantalla completa</legend><div><label><input type="radio" name="completa" value="si"><span>Sí</span></label><label><input type="radio" name="completa" value="no"><span>No</span></label></div></fieldset>
+      <fieldset class="opciones"><legend>Bajar Spotify mientras hablo</legend><div><label><input type="radio" name="bajar" value="si"><span>Sí</span></label><label><input type="radio" name="bajar" value="no"><span>No</span></label></div></fieldset>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="avisos">
+    <h3>Avisos</h3>
+    <p>Nimbo te avisa él solo de citas, correos de tus contactos, lluvia, batería baja y tu canal. Las alarmas, temporizadores
+      y recordatorios que pongas suenan siempre. Di «no me molestes» para una pausa.</p>
+    <form data-accion="avisos">
+      <label>Avisos propios<select name="activos"><option value="si">Siempre (cerrado, como notificación de Windows)</option><option value="abierto">Solo con Nimbo abierto</option><option value="no">Desactivados</option></select></label>
+      <label>Silencio desde<input name="desde" type="time" required></label>
+      <label>hasta<input name="hasta" type="time" required></label>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="cuentas">
+    <h3>Correo</h3>
+    <p>Di «¿tengo correo?», «lee el último correo», «busca Wallapop en el correo» o «envía un correo a María diciendo
+      que llego tarde». Antes de enviar te enseña el borrador y espera tu confirmación. No borra nada. Gmail no admite tu contraseña normal: crea una
+      <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">contraseña de aplicación</a>
+      (requiere verificación en dos pasos).</p>
+    <ul class="lista" data-lista="correos"></ul>
+    <form data-accion="correo">
+      <label>Dirección<input name="direccion" type="email" required autocomplete="off" placeholder="tu.nombre@gmail.com"></label>
+      <label>Contraseña de aplicación<input name="clave" type="password" required autocomplete="new-password"></label>
+      <label>Servidor IMAP, solo si no es Gmail, Yahoo o iCloud<input name="servidor" autocomplete="off" placeholder="imap.ejemplo.com"></label>
+      <button>Conectar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="cuentas">
+    <h3>Contactos</h3>
+    <p>Para enviar correos por nombre. Si alguien no está aquí, lo busca entre tus correos enviados.</p>
+    <ul class="lista" data-lista="contactos"></ul>
+    <form data-accion="contacto">
+      <label>Nombre<input name="nombre" required maxlength="40" placeholder="María" autocomplete="off"></label>
+      <label>Correo<input name="direccion" type="email" required maxlength="120" placeholder="maria@ejemplo.com" autocomplete="off"></label>
+      <button>Añadir</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="cuentas">
+    <h3>Calendario</h3>
+    <p>Di «¿qué tengo mañana?». En Google Calendar: Configuración, tu calendario, Integrar el calendario,
+      «Dirección secreta en formato iCal».</p>
+    <ul class="lista" data-lista="calendarios"></ul>
+    <form data-accion="calendario">
+      <label>Nombre<input name="nombre" maxlength="40" placeholder="Personal" autocomplete="off"></label>
+      <label>Dirección secreta iCal<input name="url" type="password" required autocomplete="new-password" placeholder="https://…/basic.ics"></label>
+      <button>Conectar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="cuentas">
+    <h3>Tu canal de YouTube</h3>
+    <p>Di «¿tengo subs nuevos?», «¿cuántas visitas llevo hoy?», «dímelo todo de mi canal» o «¿de dónde me llegan las
+      visitas?». Es de solo lectura. Elige el archivo JSON de tu cliente de Google (tipo «Aplicación de escritorio») y
+      después entra con la cuenta del canal.</p>
+    <ul class="lista" data-lista="youtube"></ul>
+    <form data-accion="youtube">
+      <label><span id="estadoYoutube">Archivo JSON de Google</span><input name="archivo" type="file" accept=".json,application/json"></label>
+      <button>Conectar con Google</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="cuentas">
+    <h3>Canales que sigues</h3>
+    <p>Di «¿qué ha subido…?» o «¿hay algo nuevo en mis canales?». También te avisa cuando suban un vídeo.</p>
+    <ul class="lista" data-lista="canales"></ul>
+    <form data-accion="canal">
+      <label>Enlace del canal o @nombre<input name="canal" required maxlength="300" placeholder="https://www.youtube.com/channel/UC…" autocomplete="off"></label>
+      <button>Seguir</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="apps">
+    <h3>Programas y juegos</h3>
+    <p>Nimbo solo puede abrir los que autorices aquí. Después di «abre Spotify» o «quiero jugar a Rocket League».</p>
+    <ul class="lista" data-lista="programas"></ul>
+    <form data-accion="programa">
+      <label>Programa instalado<select name="programa" required></select></label>
+      <button>Autorizar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="apps">
+    <h3>Tiendas, vídeos y otras cuentas</h3>
+    <p>Ya funcionan: «busca una bici en Wallapop por menos de 100 euros», «pon jazz en YouTube», y lo mismo con Amazon,
+      eBay, Vinted, AliExpress, Milanuncios, PcComponentes, Spotify, Netflix, Twitch y Maps.</p>
+    <p>Añade aquí cualquier otra. Di «abre Instagram». Se abre en Chrome con la sesión que ya tengas iniciada, así que aquí no hace falta contraseña.</p>
+    <ul class="lista" data-lista="webs"></ul>
+    <form data-accion="web">
+      <label>Nombre<input name="nombre" required maxlength="40" placeholder="Instagram" autocomplete="off"></label>
+      <label>Dirección<input name="url" required maxlength="500" placeholder="https://www.instagram.com" autocomplete="off"></label>
+      <button>Añadir</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="apps">
+    <h3>Búsqueda ampliada</h3>
+    <p>Opcional. Sin clave busca en Wikipedia y Google Noticias. Con una clave de
+      <a href="https://tavily.com" target="_blank" rel="noopener noreferrer">Tavily</a> busca en toda la web.
+      <span id="estadoBuscador"></span></p>
+    <form data-accion="buscador">
+      <label>Clave (vacía para quitarla)<input name="clave" type="password" autocomplete="new-password"></label>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="movil">
+    <h3>Nimbo en el móvil</h3>
+    <p>Abre la app de Nimbo en el teléfono, con el mismo wifi, y escribe el código que salga aquí. Lo que se diga por el móvil viaja cifrado.
+      Si pierdes el teléfono, quítalo de la lista y dejará de entrar.</p>
+    <p>Para usarlo fuera de casa, instala Tailscale en el PC y en el móvil con la misma cuenta. El PC tiene que estar encendido.</p>
+    <ul class="lista" data-lista="moviles"></ul>
+    <form data-accion="movil">
+      <button>Conectar un móvil</button><p class="resultado" role="status"></p>
+    </form>
+    <form data-accion="movil_pantalla">
+      <fieldset class="opciones"><legend>Ver la pantalla desde el móvil<small>Quien tenga un móvil emparejado podrá ver lo que haya en ella.</small></legend>
+        <div><label><input type="radio" name="ver" value="si"><span>Sí</span></label><label><input type="radio" name="ver" value="no"><span>No</span></label></div></fieldset>
+      <button>Guardar</button><p class="resultado" role="status"></p>
+    </form>
+  </section>
+  <section data-grupo="general">
+    <h3>Acerca de Nimbo</h3>
+    <p>Nimbo es gratis y de código abierto (GPL-3.0), sin relación con las marcas que menciona. Tiempo: Open-Meteo.com (CC BY 4.0). Consultas: Wikipedia (CC BY-SA 4.0). Titulares: Google Noticias. Voz: Piper.</p>
+  </section>
+  <p id="sinAjustes" hidden>No hay ningún ajuste con esa palabra.</p>
+  </div>
+</dialog>
+
+<script>
+/*TRADUCTOR*/
+(() => {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const $ = id => document.getElementById(id);
+  const IDIOMA = /*IDIOMAS*/null || { idioma: 'es', elegido: true, textos: [] };
+  if (typeof Idiomas !== 'undefined') { Idiomas.poner(IDIOMA.idioma, IDIOMA.textos); Idiomas.vigilar(document); }
+  const LOCAL = typeof Idiomas !== 'undefined' ? Idiomas.local : 'es-ES';
+  const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---------- Audio: micrófono y voz de Nimbo ---------- */
+  const BARRAS = 72;
+  const espectro = new Float32Array(BARRAS);
+  let audio = null;            // { contexto, flujo, analizador, analizadorVoz, entradaVoz, volumen, onda, frecuencias }
+  let turno = null;            // respuesta en curso: pensando hasta que turno.sono es true
+  let ruido = 0.01;            // ruido de fondo estimado
+  let voz = 0, agudos = 0;     // niveles suavizados 0..1
+
+  function leerAudio(dt) {
+    let nivel = 0, brillo = 0;
+    const hablando = turno !== null && turno.sono;
+    if (audio) {
+      const { onda, frecuencias, contexto } = audio;
+      // Mientras Nimbo habla manda su voz; el resto del tiempo, la tuya
+      const analizador = hablando ? audio.analizadorVoz : audio.analizador;
+      analizador.getFloatTimeDomainData(onda);
+      let suma = 0;
+      for (let i = 0; i < onda.length; i++) suma += onda[i] * onda[i];
+      const rms = Math.sqrt(suma / onda.length);
+      if (hablando) {
+        nivel = Math.pow(limitar((rms - 0.004) * 5, 0, 1), 0.65);
+      } else {
+        // El umbral baja rápido y sube muy despacio: ignora ventiladores, no la voz
+        ruido += (rms - ruido) * (1 - Math.exp(-dt * (rms < ruido ? 4 : 0.04)));
+        nivel = Math.pow(limitar((rms - ruido * 1.4 - 0.002) * 9, 0, 1), 0.65);
+      }
+
+      analizador.getByteFrequencyData(frecuencias);
+      const hzPorBin = contexto.sampleRate / analizador.fftSize;
+      const media = (desde, hasta) => {
+        const a = Math.max(1, Math.floor(desde / hzPorBin));
+        const b = Math.max(a + 1, Math.ceil(hasta / hzPorBin));
+        let s = 0;
+        for (let i = a; i < b; i++) s += frecuencias[i] || 0;
+        return s / (b - a) / 255;
+      };
+      brillo = media(2000, 6000) * Math.min(1, nivel * 2);
+      const mitad = BARRAS / 2;
+      for (let i = 0; i < mitad; i++) {
+        const f0 = 90 * Math.pow(60, i / mitad), f1 = 90 * Math.pow(60, (i + 1) / mitad);
+        const v = media(f0, f1) * Math.min(1, nivel * 2.5);
+        espectro[i] += (v - espectro[i]) * (1 - Math.exp(-dt * 18));
+      }
+    } else {
+      for (let i = 0; i < BARRAS / 2; i++) espectro[i] *= Math.exp(-dt * 5);
+    }
+    for (let i = 0; i < BARRAS / 2; i++) espectro[BARRAS - 1 - i] = espectro[i];
+    // Ataque rápido, caída suave
+    voz += (nivel - voz) * (1 - Math.exp(-dt * (nivel > voz ? 22 : 4.5)));
+    agudos += (brillo - agudos) * (1 - Math.exp(-dt * 9));
+  }
+
+  const boton = $('nucleo');
+  const aviso = $('aviso');
+  let temporizador;
+  function avisar(texto, ms = 6000) {   // ms = 0: permanece hasta el siguiente aviso
+    aviso.textContent = texto;
+    aviso.classList.add('visible');
+    clearTimeout(temporizador);
+    if (ms) temporizador = setTimeout(() => aviso.classList.remove('visible'), ms);
+  }
+
+  // Ondas que nacen del núcleo: al llamarle, al empezar a hablar…
+  const ondas = [9, 9, 9];
+  let turnoOnda = 0;
+  let pecho = [1, 2];
+  function pulso() { ondas[turnoOnda++ % 3] = 0; }
+
+  /* ---------- Conversación ---------- */
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // ms sin cambios en el texto para darlo por terminado. En la charla puede ser corto: si
+  // sigues hablando antes de que conteste, la frase se une y se repite la petición. Al dictar
+  // algo que se guarda hay que esperar más, porque lo guardado a medias no se deshace.
+  const SILENCIO = 300;
+  const SILENCIO_DICTADO = 800;
+  const DICTADO = /\b(apunta|anota|guarda|recuerda que|acuerdate|toma nota|anade|escribe|crea|cambia el)\b/;
+  const CORREO = /^(nimbo |oye |por favor |puedes )*((envia|manda|escribe|redacta)(r|le)?|responde(le)?|contesta(le)?)\b.{4,}/;
+  const SIN_ACABAR = IDIOMA.idioma !== 'es' ? /\b(and|or|the|an?|to|of|in|on|with|for|et|ou|le|la|les|un|une|de|du|à|avec|pour|e|o|os|as|um|uma|do|da|com|para|und|oder|der|die|das|ein|eine|mit|für|il|lo|gli|di|con|per)$/ : /\b(y|o|de|del|la|el|los|las|un|una|que|en|con|para|por|a|al|mi|(?<!(hora|dia) )es|abre|dime)$|^(nimbo )?(abre|abreme|lanza)\b/;
+  let VOLUMEN = 0.55;        // margen para que el efecto de sala no sature
+  let VELOCIDAD = 0.94;      // menos de 1: más grave y pausada
+  const ORDEN_CALLAR = IDIOMA.idioma !== 'es' ? /^(stop|quiet|be quiet|shut up|silence|enough|tais toi|arrete|assez|cala te|para|chega|halt|stopp|ruhe|sei still|genug|zitto|basta|fermati)( nimbo)?$/ : /^(para|basta|silencio|callate|detente|stop|apagala|apaga la alarma|para la alarma|ya estoy|ya voy)( nimbo)?$/;
+
+  const ACCIONES = {
+    listar_archivos: 'Mirando los archivos…', leer_nota: 'Leyendo la nota…', guardar_nota: 'Guardando la nota…',
+    abrir_app_o_web: 'Abriendo…', poner_musica: 'Buscando en Spotify…', hora_actual: 'Consultando la hora…',
+    estado_equipo: 'Consultando el equipo…', el_tiempo: 'Mirando el cielo…', noticias: 'Leyendo la prensa…',
+    buscar_web: 'Buscando en internet…', correo: 'Abriendo el correo…', agenda: 'Consultando la agenda…',
+    informe: 'Preparando el informe…', youtube: 'Mirando tu canal…', enviar_correo: 'Enviando…'
+  };
+
+  let oido = null;             // reconocimiento en curso
+  let reintento, finFrase;     // temporizadores
+  let oidas = [];              // palabras reconocidas en esta sesión de escucha
+  let consumidas = 0;          // cuántas de ellas ya se han enviado
+  let ultimo = '';             // texto pendiente de enviar
+  let espera = SILENCIO;       // la que se aplicó a la última frase
+  let prefijo = '';            // frase enviada antes de tiempo, a la que se añade el resto
+  let eco = { texto: '', hasta: 0 };
+
+  // Solo contesta si le llamas, o si sigues hablando con él poco después de su respuesta
+  const LLAMADA = IDIOMA.idioma !== 'es' ? /\b([jyg]i?ar[vb][ie]s?|[jy]er[vb][ie]s|charvis|harvis|javis|service nimbo)\b/ : /\b(ni[mn] ?[bv]o|nymbo|nimbus)\b|^(limbo|bimbo)\b|^(hola|oye|eh) (limbo|bimbo|ni[mn])\b/;
+  let siempre = localStorage.getItem('atencion') === 'siempre';
+  let atentoHasta = 0, olvidar;
+  const atento = () => siempre || turno !== null || performance.now() < atentoHasta;
+  function atender(ms) { atentoHasta = Math.max(atentoHasta, performance.now() + ms); }
+
+  const palabras = t => t.trim().split(/\s+/).filter(Boolean);
+  const normalizar = t => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}\s]/gu, '');
+
+  // Escucha siempre, también mientras Nimbo habla, para poder interrumpirlo
+  function escuchar() {
+    clearTimeout(reintento);
+    if (!audio || oido || audio.sinMicro) return;
+    const r = oido = new Reconocimiento();
+    let pausa = 100;
+    r.lang = LOCAL;
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = e => {
+      if (oido !== r) return;
+      oidas = palabras(Array.from(e.results, x => x[0].transcript).join(' '));
+      alOir();
+    };
+    r.onerror = e => {
+      if (oido !== r) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        quedarSinMicro('El navegador ha bloqueado el reconocimiento de voz. Puedes escribirme.');
+      } else if (e.error === 'language-not-supported') {
+        quedarSinMicro('Este navegador no reconoce voz en español. Prueba con Chrome, o escríbeme.');
+      } else if (e.error === 'network' || e.error === 'audio-capture') {
+        pausa = 4000;
+        avisar('El reconocimiento de voz no está disponible ahora. Reintentando…');
+      }
+    };
+    r.onend = () => {
+      if (oido !== r) return;  // cancelado
+      oido = null;
+      if (ultimo && !turno) enviarFrase();
+      oidas = [];
+      consumidas = 0;
+      ultimo = '';
+      reintento = setTimeout(escuchar, pausa);
+    };
+    try {
+      // Con la pista del micrófono, Chrome reconoce el audio ya sin eco de los altavoces
+      try { r.start(audio.flujo.getAudioTracks()[0]); } catch (e) { r.start(); }
+    } catch (e) {
+      oido = null;
+      reintento = setTimeout(escuchar, 1000);
+    }
+  }
+
+  // ¿Lo que ha entrado por el micrófono es la propia voz de Nimbo?
+  function esEco(texto, dicho) {
+    const n = normalizar(texto).trim();
+    if (ORDEN_CALLAR.test(n)) return false;
+    const dichas = new Set(palabras(normalizar(dicho)));
+    const p = palabras(n);
+    return p.filter(x => dichas.has(x)).length >= p.length * 0.75;
+  }
+
+  function alOir() {
+    let texto = oidas.slice(consumidas).join(' ');
+    if (!texto || texto === ultimo) return;
+    if (!turno && performance.now() < eco.hasta && esEco(texto, eco.texto)) return;
+    if (!ultimo && !atento()) {
+      clearTimeout(olvidar);
+      const nuevas = palabras(texto), n = nuevas.findIndex((x, i) => LLAMADA.test(normalizar(nuevas.slice(i ? i - 1 : 0, i + 1).join(' '))));
+      if (n < 0) {  // conversación ajena: se olvida tras una pausa y no sale de la página
+        olvidar = setTimeout(() => { if (!ultimo && !atento()) consumidas = oidas.length; }, 1500);
+        return;
+      }
+      if (n < nuevas.length - 1) consumidas += n;  // lo anterior a su nombre no iba con él
+      texto = oidas.slice(consumidas).join(' ');
+      atender(6000);
+      pulso();
+      efecto('oir');
+    }
+    ultimo = texto;
+    if (turno) {
+      if (turno.sono && esEco(texto, turno.texto)) return;
+      // Si aún no había contestado, o acaba de empezar, es la misma frase tras una pausa.
+      // Lo dictado no se une una vez contestado: se guardaría dos veces.
+      const reciente = performance.now() - turno.inicio < 1200 && !DICTADO.test(normalizar(turno.frase)) && !CORREO.test(normalizar(turno.frase)) &&
+        !ORDEN_CALLAR.test(normalizar(texto).trim());
+      if (!turno.sono || reciente) prefijo = turno.frase;
+      callar();
+    }
+    avisar('Tú: ' + (prefijo + ' ' + texto).trim(), 0);
+    clearTimeout(finFrase);
+    const dicho = normalizar(prefijo + ' ' + texto).trim();
+    espera = CORREO.test(dicho) ? 1400 : DICTADO.test(dicho) ? SILENCIO_DICTADO : SIN_ACABAR.test(dicho) ? SILENCIO * 2 : SILENCIO;
+    finFrase = setTimeout(enviarFrase, espera);
+  }
+
+  function enviarFrase(escrito = false) {
+    clearTimeout(finFrase);
+    const frase = (prefijo + ' ' + ultimo).trim();
+    consumidas = oidas.length;
+    ultimo = prefijo = '';
+    if (!frase || !audio) return;
+    if (ORDEN_CALLAR.test(normalizar(frase).trim())) avisar('Te escucho.', 3000);
+    else preguntar(frase, escrito);
+    atender(8000);
+  }
+
+  async function preguntar(frase, escrito) {
+    const t = turno = {
+      frase, control: new AbortController(), fuentes: new Set(), inicio: performance.now(),
+      texto: '', fin: 0, sono: false, completo: false, sinVoz: '',
+      voz: 0, bajado: 0, guardia: 1
+    };
+    try {
+      const respuesta = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: frase, escrito }),
+        signal: t.control.signal
+      });
+      if (!respuesta.ok) throw new Error((await respuesta.json()).error);
+      const lector = respuesta.body.pipeThrough(new TextDecoderStream()).getReader();
+      let resto = '';
+      for (;;) {
+        const { done, value } = await lector.read();
+        if (done) break;
+        const lineas = (resto + value).split('\n');
+        resto = lineas.pop();
+        for (const linea of lineas) {
+          await procesar(t, JSON.parse(linea));
+          if (turno !== t) return;
+        }
+      }
+      t.completo = true;
+      if (!t.fuentes.size) terminar(t);
+    } catch (e) {
+      if (turno !== t) return;  // interrumpido a propósito
+      t.completo = true;
+      if (t.fuentes.size) return;  // deja acabar lo que ya está sonando
+      turno = null;
+      avisar(e instanceof TypeError ? 'No hay conexión con server.py. Comprueba que sigue en marcha.'
+        : e.message || 'No se ha podido obtener la respuesta.', 10000);
+    }
+  }
+
+  async function procesar(t, evento) {
+    if (evento.error) throw new Error(evento.error);
+    if (evento.ignorado) { atentoHasta = 0; t.ignorado = true; aviso.classList.remove('visible'); return; }
+    const [que, valor] = (evento.orden || '').split(':');
+    if (que === 'demo') demostrar();
+    else if (que === 'abrir_ajustes') abrirAjustes(valor);
+    else if (que === 'forma') transformar(valor);
+    else if (que === 'festejo') festejar(valor);
+    else if (que === 'ritmo') cambiarRitmo(valor);
+    else if (que === 'escribe') escribir(valor.replace('ː', ':'), 9000);
+    else if (que === 'dibuja') escribir(valor + '\uFE0E', 12000);
+    else if (que === 'estalla') { fuga = 0.55; pulso(); }
+    else if (que === 'fiesta') celebrar();
+    else if (que === 'cuenta') t.cuenta = true;
+    else if (que === 'respira') t.respira = true;
+    else if (valor) aspecto(que, valor);
+    if (evento.orden === 'dormir') t.dormir = true;
+    if (evento.orden === 'cerrar_ventana') t.dormir = t.cerrar = true;
+    if (evento.tool) avisar(ACCIONES[evento.tool] || 'Un momento…', 0);
+    if (evento.panel) mostrarTarjeta(evento.panel);
+    if (evento.borrador) abrirBorrador(evento.borrador);
+    if (evento.orden === 'borrador_cerrado') borrador.hidden = true;
+    if (evento.orden === 'cerrar') { dialogo.close(); ocultarTarjeta(); }
+    if (!evento.text) return;
+    t.texto = (t.texto + ' ' + evento.text).trim();
+    if (evento.audio) {
+      const bytes = Uint8Array.from(atob(evento.audio), c => c.charCodeAt(0));
+      const sonido = await audio.contexto.decodeAudioData(bytes.buffer);
+      sonido.ritmo = evento.audio_type === 'audio/mpeg' ? 1 : VELOCIDAD;  // la británica ya es grave
+      if (turno !== t) return;
+      encolar(t, sonido, evento.text);
+    } else {
+      if (evento.audio_error === 'navegador') decirAqui(t, evento.text);
+      else t.sinVoz = evento.audio_error;
+    }
+    avisar(t.texto, 0);
+  }
+
+  // Idiomas sin voz propia en el programa: la pone el navegador
+  function vozDeAqui() {
+    const suyas = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(IDIOMA.idioma));
+    return suyas.find(v => v.localService && v.lang === LOCAL) || suyas.find(v => v.lang === LOCAL) || suyas[0];
+  }
+  if (window.speechSynthesis) speechSynthesis.getVoices();      // Chrome las carga la primera vez que se piden
+  function decirAqui(t, texto) {
+    if (!window.speechSynthesis) { t.sinVoz = 'este navegador no habla ese idioma'; return; }
+    const d = new SpeechSynthesisUtterance(texto), voz = vozDeAqui();
+    d.lang = LOCAL;
+    if (voz) d.voice = voz;
+    d.pitch = 0.85;
+    d.volume = Math.min(1, VOLUMEN / 0.55);
+    const yo = { stop: () => speechSynthesis.cancel() };
+    d.onend = d.onerror = () => { t.fuentes.delete(yo); if (t.completo && !t.fuentes.size) terminar(t); };
+    t.fuentes.add(yo);
+    speechSynthesis.speak(d);
+    if (!t.sono) { t.sono = true; pulso(); }
+  }
+
+  // Programa cada frase justo detrás de la anterior, sin esperar al resto
+  function encolar(t, sonido, texto) {
+    const fuente = audio.contexto.createBufferSource();
+    fuente.buffer = sonido;
+    fuente.playbackRate.value = sonido.ritmo;
+    fuente.connect(audio.entradaVoz);
+    fuente.onended = () => {
+      t.fuentes.delete(fuente);
+      if (t.completo && !t.fuentes.size) terminar(t);
+    };
+    const cuando = Math.max(audio.contexto.currentTime, t.fin && t.fin + 0.12);
+    t.fin = cuando + sonido.duration / sonido.ritmo;
+    // Respiración guiada: cada orden dura lo suyo y la esfera respira a la vez
+    const fase = t.respira && [[/^Inspire/, 4, 1.32], [/^Mantenga/, 3.5, 1.32], [/^Suelte/, 6, 0.72]].find(f => f[0].test(texto));
+    if (fase) {
+      t.fin = Math.max(t.fin, cuando + fase[1]);
+      setTimeout(() => { if (turno === t) pecho = [fase[2], fase[1]]; }, (cuando - audio.contexto.currentTime) * 1000);
+    }
+    if (t.cuenta) {     // cuenta atrás: un número por segundo, dicho y escrito a la vez
+      t.fin = Math.max(t.fin, cuando + 0.88);
+      const n = texto.replace(/[^\wÁÉÍÓÚáéíóú]/g, '').toUpperCase();
+      setTimeout(() => { if (turno === t) { escribir(n, 1800); if (n === 'YA') efecto('oir'); } }, (cuando - audio.contexto.currentTime) * 1000);
+    }
+    t.fuentes.add(fuente);
+    fuente.start(cuando);
+    if (!t.sono) {
+      t.sono = true;
+      pulso();
+      const tardanza = Math.round(performance.now() - t.inicio);
+      console.info(`Primer sonido: ${tardanza} ms desde el envío (+${espera} ms de silencio)`);
+    }
+  }
+
+  function terminar(t) {
+    if (turno !== t) return;
+    turno = null;
+    pecho = [1, 2];
+    restaurarVolumen();
+    eco = { texto: t.texto, hasta: performance.now() + 1500 };
+    consumidas = oidas.length;
+    ultimo = '';
+    if (t.ignorado) return;
+    if (t.cerrar) { efecto('apagar'); setTimeout(() => { desactivar(); window.close(); }, 700); return; }
+    if (t.dormir) atentoHasta = 0;
+    else atender(/\?$/.test(t.texto) || !borrador.hidden ? 25000 : 12000);
+    if (t.sinVoz) avisar(t.texto + ' [Sin voz: ' + t.sinVoz + ']', 12000);
+    else avisar(t.texto, 3000);
+  }
+
+  /* ---------- Aspecto y efectos ---------- */
+  // Mezcla de cada color de la esfera hacia el tema elegido
+  const TEMAS = {
+    azul: null, rojo: [[1, 0.12, 0.06], [1, 0.5, 0.2]], dorado: [[1, 0.52, 0.06], [1, 0.84, 0.4]],
+    verde: [[0.05, 0.85, 0.4], [0.5, 1, 0.6]], violeta: [[0.5, 0.25, 1], [0.85, 0.5, 1]], blanco: [[0.5, 0.68, 0.85], [0.9, 0.96, 1]]
+  };
+  let alivio = 1, lentos = 0, medidos = 0;     // en automático, menos resolución si el equipo no da abasto
+  const motas = [];       // lo que se mueve en el fondo
+  const gusto = { tema: 'azul', panel: 'si', sonidos: 'si', reposo: 'si', movimiento: 'completo', fondo: 'rejilla', calidad: 'auto' };
+  try { Object.assign(gusto, JSON.parse(localStorage.getItem('aspecto'))); } catch (e) { /* se queda el normal */ }
+  function aspecto(que, valor) {
+    if (que in gusto) gusto[que] = valor;
+    if (!(gusto.tema in TEMAS)) gusto.tema = 'azul';
+    if (!['rejilla', 'estrellas', 'matrix', 'nieve'].includes(gusto.fondo)) gusto.fondo = 'rejilla';
+    $('fondo').hidden = gusto.fondo === 'rejilla';
+    if (que === 'fondo') motas.length = 0;
+    if (que === 'calidad') { alivio = 1; ajustar(); }
+    document.documentElement.dataset.tema = gusto.tema;
+    document.documentElement.dataset.panel = gusto.panel;
+    document.documentElement.dataset.movimiento = gusto.movimiento;
+    for (const k in gusto) $('ajustesAspecto').elements[k].value = gusto[k];
+    localStorage.setItem('aspecto', JSON.stringify(gusto));
+    if (que) pulso();
+  }
+  // Fondos animados: a media resolución y pocos fotogramas, para no quitarle sitio a la voz
+  setInterval(() => {
+    const c = $('fondo');
+    if (c.hidden || document.hidden || turno && !turno.sono) return;
+    const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2), g = c.getContext('2d');
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; motas.length = 0; }
+    const color = a => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--vivo')} / ${a})`;
+    const azar = Math.random, lento = gusto.movimiento === 'suave' ? 0.35 : 1;
+    if (gusto.fondo === 'matrix') {
+      const paso = 9;
+      while (motas.length < w / paso) motas.push({ y: azar() * h * 1.5 - h * 0.5, v: 3 + azar() * 6 });
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = 'rgb(0 0 0 / .1)';
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
+      g.font = `${paso}px Consolas, monospace`;
+      g.fillStyle = color(0.95);
+      motas.forEach((m, i) => {
+        m.y += m.v * lento;
+        g.fillText(String.fromCharCode(azar() < 0.7 ? 0x30A1 + azar() * 80 : 48 + azar() * 10), i * paso, m.y);
+        if (m.y > h + 20) { m.y = -azar() * h * 0.6; m.v = 3 + azar() * 6; }
+      });
+      return;
+    }
+    g.clearRect(0, 0, w, h);
+    if (gusto.fondo === 'nieve') {
+      while (motas.length < 110) motas.push({ x: azar() * w, y: azar() * h, r: 0.5 + azar() * 1.4, f: azar() * 7 });
+      g.fillStyle = color(0.85);
+      for (const m of motas) {
+        m.f += 0.05;
+        m.y += m.r * 0.9 * lento;
+        m.x += Math.sin(m.f) * 0.35 * lento;
+        if (m.y > h + 3) { m.y = -3; m.x = azar() * w; }
+        g.beginPath();
+        g.arc(m.x, m.y, m.r, 0, 7);
+        g.fill();
+      }
+      return;
+    }
+    // Hiperespacio: acelera mientras habla
+    while (motas.length < 130) motas.push({ x: azar() * 2 - 1, y: azar() * 2 - 1, z: 0.1 + azar() * 0.9 });
+    const prisa = (0.006 + voz * 0.05) * lento;
+    for (const m of motas) {
+      const antes = m.z;
+      m.z -= prisa;
+      if (m.z < 0.05) { m.x = azar() * 2 - 1; m.y = azar() * 2 - 1; m.z = 1; continue; }
+      const punto = z => [w / 2 + m.x * w * 0.16 / z, h / 2 + m.y * w * 0.16 / z];
+      g.strokeStyle = color((1 - m.z) * 0.9);
+      g.lineWidth = 0.4 + (1 - m.z) * 1.1;
+      g.beginPath();
+      g.moveTo(...punto(antes + 0.012));
+      g.lineTo(...punto(m.z));
+      g.stroke();
+    }
+  }, 50);
+  $('ajustesAspecto').addEventListener('input', e => aspecto(e.target.name, e.target.value));
+  aspecto();
+
+  // Efectos cortos y suaves: van aparte de la voz
+  function efecto(tipo) {
+    if (!audio || gusto.sonidos === 'no' || audio.contexto.state !== 'running') return;
+    const c = audio.contexto, ya = c.currentTime;
+    const [desde, hasta, dura, fuerza, forma] = {
+      encender: [70, 420, 1.3, 0.1, 'sawtooth'], oir: [880, 1320, 0.09, 0.05, 'sine'], apagar: [380, 60, 0.7, 0.1, 'sawtooth'], traca: [900, 70, 0.6, 0.07, 'sawtooth']
+    }[tipo];
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = forma;
+    o.frequency.setValueAtTime(desde, ya);
+    o.frequency.exponentialRampToValueAtTime(hasta, ya + dura * 0.8);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(forma === 'sine' ? 6000 : 200, ya);
+    f.frequency.exponentialRampToValueAtTime(forma === 'sine' ? 6000 : 2400, ya + dura * 0.7);
+    g.gain.setValueAtTime(0.0001, ya);
+    g.gain.exponentialRampToValueAtTime(fuerza, ya + dura * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, ya + dura);
+    o.connect(f).connect(g).connect(c.destination);
+    o.start(ya);
+    o.stop(ya + dura);
+  }
+
+  // Campanilla sintetizada: dos notas que se apagan
+  function campana(notas, dura = 1.1) {
+    const hz = audio.contexto.sampleRate, b = audio.contexto.createBuffer(1, hz * dura, hz), d = b.getChannelData(0);
+    notas.forEach((f, k) => {
+      for (let i = Math.floor(k * 0.16 * hz), t = 0; i < d.length; i++, t += 1 / hz) {
+        d[i] += (Math.sin(TAU * f * t) + 0.35 * Math.sin(TAU * f * 2.01 * t)) * Math.exp(-t * 5) * Math.min(1, t * 200) * 0.3;
+      }
+    });
+    b.ritmo = 1;
+    return b;
+  }
+
+  // Alarmas y avisos: el servidor contesta en cuanto hay algo que decir
+  async function atenderAvisos() {
+    const yo = audio;
+    while (audio === yo && yo) {
+      try {
+        const r = await fetch('/api/avisos');
+        if (!r.ok) throw new Error();
+        for (const a of (await r.json()).avisos) {
+          for (let i = 0; i < 80 && (turno || ultimo); i++) await new Promise(s => setTimeout(s, 250));
+          if (audio !== yo) break;
+          if (turno) callar();
+          await decirAviso(a);
+        }
+      } catch (e) { await new Promise(s => setTimeout(s, 5000)); }
+    }
+  }
+  // Al encender: secuencia de arranque con datos reales y saludo según la hora
+  async function saludar() {
+    const yo = audio;
+    try {
+      const r = await fetch('/api/saludo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const { frases } = await r.json();
+      if (!r.ok || audio !== yo || turno || ultimo || !frases.length || yo.contexto.state !== 'running') return;
+      const t = turno = {
+        frase: '', control: new AbortController(), fuentes: new Set(), inicio: performance.now() - 5000,
+        texto: '', fin: 0, sono: false, completo: false, sinVoz: '', voz: 0, bajado: 0, guardia: 1
+      };
+      for (const f of frases) if (turno === t) await procesar(t, f);
+      t.completo = true;
+      if (!t.fuentes.size) terminar(t);
+    } catch (e) { /* sin saludo se puede hablar igual */ }
+  }
+  async function decirAviso(a) {
+    const t = turno = {
+      frase: '', control: new AbortController(), fuentes: new Set(), inicio: performance.now() - 5000,
+      texto: '', fin: 0, sono: false, completo: false, sinVoz: '', voz: 0, bajado: 0, guardia: 1, alarma: a.urgente
+    };
+    if (a.panel) mostrarTarjeta(a.panel);
+    const suena = a.tipo === 'aviso' ? [660, 880] : [784, 988, 1319];
+    for (let i = 0; i < (a.urgente ? 2 : 1); i++) encolar(t, campana(suena));
+    await procesar(t, { text: a.texto, audio: a.audio, audio_type: a.audio_type, audio_error: a.audio_error });
+    // La alarma insiste hasta un minuto; se corta con «para», hablando o tocando la pantalla
+    if (a.tipo === 'alarma' && turno === t) for (let i = 0; i < 30; i++) encolar(t, campana(suena, 1.8));
+    t.completo = true;
+    if (!t.fuentes.size) terminar(t);
+  }
+  addEventListener('pointerdown', () => { if (turno && turno.alarma) callar(); });
+  // Spotify baja mientras hay una respuesta en marcha; se repite por si la página se cierra a medias
+  let bajada = 0;
+  setInterval(() => {
+    const ya = performance.now();
+    if (turno ? ya - bajada < 8000 && bajada : !bajada) return;
+    bajada = turno ? ya : 0;
+    fetch('/api/musica', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bajar: !!turno }) }).catch(() => {});
+  }, 200);
+
+  // Corta la respuesta al instante: petición, audio en cola y audio sonando
+  function callar() {
+    if (!turno) return;
+    const t = turno;
+    turno = null;
+    t.control.abort();
+    for (const f of t.fuentes) { f.onended = null; f.stop(); }
+    t.fuentes.clear();
+    restaurarVolumen();
+  }
+
+  function restaurarVolumen() {
+    if (audio) audio.volumen.gain.setTargetAtTime(VOLUMEN, audio.contexto.currentTime, 0.02);
+  }
+
+  // Reconocer palabras lleva unas décimas. Mientras tanto, si se oye tu voz se baja la
+  // suya de inmediato; si al final no eran palabras (un golpe, una tos), se recupera.
+  // Va con su propio temporizador para no depender de los fotogramas de la animación.
+  setInterval(vigilarInterrupcion, 30);
+  function vigilarInterrupcion() {
+    if (!audio || !turno || !turno.sono) return;
+    const t = turno, { analizador, onda, volumen, contexto } = audio;
+    analizador.getFloatTimeDomainData(onda);
+    let suma = 0;
+    for (let i = 0; i < onda.length; i++) suma += onda[i] * onda[i];
+    const alta = Math.sqrt(suma / onda.length) > Math.max(0.02, ruido * 3) * t.guardia;
+    const ahora = performance.now();
+    t.voz = alta ? t.voz || ahora : 0;  // desde cuándo se oye voz
+    if (alta && t.bajado) t.bajado = ahora;
+    if (!t.bajado && t.voz && ahora - t.voz > 100) {
+      t.bajado = ahora;
+      volumen.gain.setTargetAtTime(VOLUMEN * 0.1, contexto.currentTime, 0.015);
+    } else if (t.bajado && ahora - t.bajado > 900) {
+      t.bajado = 0;
+      t.guardia *= 2;  // falsa alarma: menos sensible durante esta respuesta
+      restaurarVolumen();
+    }
+  }
+
+  // Carácter de la voz: velocidad (y con ella el tono), ecualización, matiz sintético y sala
+  const ESTILOS = {
+    cine: { velocidad: 0.94, cuerpo: 3, caja: -3.5, diccion: 4, aire: 3, copias: 0.2, sala: 0.07 },
+    mayordomo: { velocidad: 0.9, cuerpo: 2.5, caja: -3, diccion: 4, aire: 3, copias: 0.26, sala: 0.16 },
+    grave: { velocidad: 0.85, cuerpo: 4, caja: -4, diccion: 5, aire: 4, copias: 0.18, sala: 0.12 },
+    androide: { velocidad: 0.92, cuerpo: -1, caja: -6, diccion: 6, aire: 5, copias: 0.7, sala: 0.22 },
+    natural: { velocidad: 1, cuerpo: 0, caja: 0, diccion: 1, aire: 0, copias: 0, sala: 0 }
+  };
+  let estilo = 'cine';
+
+  function crearEfecto(contexto, salida) {
+    const filtro = (type, frecuencia, q = 0.7) => {
+      const f = contexto.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = frecuencia;
+      f.Q.value = q;
+      return f;
+    };
+    const nivel = valor => {
+      const g = contexto.createGain();
+      g.gain.value = valor;
+      return g;
+    };
+    const entrada = filtro('highpass', 70);
+    const cuerpo = filtro('lowshelf', 170), caja = filtro('peaking', 420, 0.9);
+    const diccion = filtro('peaking', 3000, 0.8), aire = filtro('highshelf', 6500);
+    const igualada = contexto.createDynamicsCompressor();  // volumen parejo, de locutor
+    igualada.threshold.value = -22;
+    igualada.knee.value = 12;
+    igualada.ratio.value = 3;
+    igualada.attack.value = 0.006;
+    igualada.release.value = 0.16;
+    entrada.connect(cuerpo).connect(caja).connect(diccion).connect(aire).connect(igualada);
+
+    const volumen = nivel(VOLUMEN);
+    volumen.connect(salida);
+    igualada.connect(volumen);
+
+    // Dos copias casi simultáneas que oscilan muy despacio: el matiz sintético
+    const agudos = filtro('highpass', 700), copias = nivel(0);
+    igualada.connect(agudos);
+    agudos.connect(copias);
+    for (const [retardo, ritmo, lado] of [[0.009, 0.23, -0.6], [0.014, 0.31, 0.6]]) {
+      const copia = contexto.createDelay(0.05);
+      copia.delayTime.value = retardo;
+      const vaiven = contexto.createOscillator();
+      vaiven.frequency.value = ritmo;
+      vaiven.connect(nivel(0.0012)).connect(copia.delayTime);
+      vaiven.start();
+      const giro = contexto.createStereoPanner();
+      giro.pan.value = lado;
+      copias.connect(copia).connect(giro).connect(volumen);
+    }
+
+    // Sala pequeña y brillante
+    const n = Math.round(contexto.sampleRate * 0.28);
+    const impulso = contexto.createBuffer(2, n, contexto.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = impulso.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5);
+    }
+    const sala = contexto.createConvolver(), eco = nivel(0);
+    sala.buffer = impulso;
+    agudos.connect(sala).connect(eco).connect(volumen);
+
+    const caracter = () => {
+      const e = ESTILOS[estilo];
+      cuerpo.gain.value = e.cuerpo;
+      caja.gain.value = e.caja;
+      diccion.gain.value = e.diccion;
+      aire.gain.value = e.aire;
+      copias.gain.value = e.copias;
+      eco.gain.value = e.sala;
+    };
+    caracter();
+    return { entrada, volumen, caracter };
+  }
+
+  function desactivar() {
+    if (!audio) return;
+    clearTimeout(reintento);
+    if (oido) { const r = oido; oido = null; r.abort(); }
+    callar();
+    clearTimeout(finFrase);
+    oidas = [];
+    consumidas = 0;
+    ultimo = prefijo = '';
+    aviso.classList.remove('visible');
+    audio.flujo.getTracks().forEach(p => p.stop());
+    audio.contexto.close();
+    audio = null;
+    boton.textContent = 'Activar núcleo';
+    boton.setAttribute('aria-pressed', 'false');
+  }
+
+  /* ---------- Micrófono: puede faltar, irse o volver ---------- */
+  const pedirMicro = () => navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  });
+  function conectarMicro(yo, flujo) {
+    yo.flujo = flujo;
+    yo.sinMicro = false;
+    if (yo.fuenteMicro) yo.fuenteMicro.disconnect();
+    // Tu voz solo se analiza; la de Nimbo también va a los altavoces
+    yo.fuenteMicro = yo.contexto.createMediaStreamSource(flujo);
+    yo.fuenteMicro.connect(yo.analizador);
+    ruido = 0.01;
+    flujo.getAudioTracks()[0].addEventListener('ended', () => {
+      if (audio !== yo || yo.flujo !== flujo) return;
+      quedarSinMicro('Se ha desconectado el micrófono. Puedes escribirme; cuando vuelva, te escucho.');
+      setTimeout(recuperarMicro, 1000);     // quizá quede otro
+    });
+  }
+  function quedarSinMicro(texto) {
+    if (!audio) return;
+    audio.sinMicro = true;
+    clearTimeout(reintento);
+    if (oido) { const r = oido; oido = null; r.abort(); }
+    avisar(texto, 12000);
+  }
+  let recuperando = false, audioNegado = false;
+  async function recuperarMicro() {
+    const yo = audio;
+    if (!yo || !yo.sinMicro || yo.negado || recuperando || !Reconocimiento || !navigator.mediaDevices) return;
+    recuperando = true;
+    try {
+      if (!(await navigator.mediaDevices.enumerateDevices()).some(d => d.kind === 'audioinput')) return;
+      const flujo = await pedirMicro();
+      if (audio !== yo) { flujo.getTracks().forEach(p => p.stop()); return; }
+      conectarMicro(yo, flujo);
+      avisar('Micrófono conectado. Te escucho.');
+      atender(15000);
+      efecto('oir');
+      pulso();
+      escuchar();
+    } catch (e) { if (e.name === 'NotAllowedError') yo.negado = true; } finally { recuperando = false; }
+  }
+  if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => setTimeout(recuperarMicro, 800));
+  setInterval(recuperarMicro, 15000);       // por si Windows no avisa del cambio
+
+  async function activar() {
+    boton.disabled = true;
+    let flujo, contexto, falta = '';
+    audioNegado = false;
+    try {
+      contexto = new AudioContext();
+      try {
+        flujo = await pedirMicro();
+      } catch (e) {     // sin micrófono se le puede escribir y él contesta con su voz
+        falta = {
+          NotAllowedError: 'Micrófono bloqueado: permítelo en el icono junto a la barra de direcciones. Mientras, escríbeme.',
+          NotFoundError: 'No encuentro ningún micrófono. Escríbeme; cuando lo conectes, te escucho.',
+          NotReadableError: 'No se puede abrir el micrófono: puede que otra aplicación lo esté usando. Mientras, escríbeme.'
+        }[e.name] || 'El micrófono no está disponible. Puedes escribirme.';
+        audioNegado = e.name === 'NotAllowedError';
+      }
+      // Sin un clic previo, Chrome puede dejar el sonido en pausa hasta que toques la página
+      await Promise.race([contexto.resume(), new Promise(r => setTimeout(r, 400))]);
+      const [analizador, analizadorVoz] = [0, 1].map(() => {
+        const a = contexto.createAnalyser();
+        a.fftSize = 2048;
+        a.smoothingTimeConstant = 0.6;
+        return a;
+      });
+      analizadorVoz.connect(contexto.destination);
+      const { entrada: entradaVoz, volumen, caracter } = crearEfecto(contexto, analizadorVoz);
+      audio = {
+        contexto, flujo: new MediaStream(), sinMicro: true, negado: audioNegado, analizador, analizadorVoz, entradaVoz, volumen, caracter,
+        onda: new Float32Array(analizador.fftSize),
+        frecuencias: new Uint8Array(analizador.frequencyBinCount)
+      };
+      if (flujo) conectarMicro(audio, flujo);
+      boton.textContent = 'Desactivar núcleo';
+      boton.setAttribute('aria-pressed', 'true');
+      if (location.protocol === 'file:') {
+        avisar('Para conversar, inicia server.py y abre la dirección que indica. Aquí solo hay animación.', 12000);
+      } else {
+        if (!Reconocimiento) { audio.sinMicro = true; falta = 'Este navegador no reconoce la voz. Usa Chrome para hablar, o escríbeme.'; }
+        if (falta) teclear();
+        if (contexto.state === 'running') {
+          avisar(falta || 'Núcleo activo. Te escucho. Después, llámame: «Nimbo…»');
+        } else {
+          avisar((falta || 'Te escucho.') + ' Haz clic en cualquier parte para activar mi voz.', 0);
+          const despertar = () => contexto.resume().catch(() => {});
+          addEventListener('pointerdown', despertar, { once: true });
+          addEventListener('keydown', despertar, { once: true });
+          contexto.addEventListener('statechange', () => {
+            if (contexto.state === 'running' && !falta) avisar('Núcleo activo. Te escucho.');
+          }, { once: true });
+        }
+        canal.postMessage('activo');
+        atender(15000);
+        pulso();
+        escuchar();
+        efecto('encender');
+        arrancar();
+        saludar().finally(atenderAvisos);
+      }
+    } catch (e) {
+      if (flujo) flujo.getTracks().forEach(p => p.stop());
+      if (contexto) contexto.close();
+      audio = null;
+      avisar('No se ha podido activar el sonido. Recarga la página e inténtalo otra vez.');
+    } finally {
+      boton.disabled = false;
+    }
+  }
+  boton.addEventListener('click', () => audio ? desactivar() : activar());
+
+  // Si se activa en otra pestaña, esta se apaga: así no contestan dos a la vez
+  const canal = new BroadcastChannel('nimbo');
+  canal.onmessage = () => {
+    if (audio) { desactivar(); avisar('Núcleo activo en otra ventana.'); }
+    // Como aplicación basta una ventana: se queda la que se acaba de abrir
+    if (!matchMedia('(display-mode: browser)').matches) window.close();
+  };
+
+  /* ---------- Escribirle ---------- */
+  const escrita = $('escribir'), campo = escrita.elements.frase;
+  const dichas = [];
+  let repaso = 0;
+  // Mientras está vacía enseña cosas que se le pueden pedir; con el tabulador se copia la que se ve
+  let ejemplos = [], ejemplo = '';
+  function sugerir() {
+    if (escrita.hidden || campo.value || !ejemplos.length) return;
+    ejemplo = ejemplos[Math.floor(Math.random() * ejemplos.length)];
+    campo.placeholder = 'Prueba: ' + ejemplo;
+  }
+  setInterval(sugerir, 5000);
+  function teclear() {
+    if (!ejemplos.length) fetch('/api/ejemplos').then(r => r.json()).then(d => { ejemplos = d.ejemplos; }).catch(() => {});
+    escrita.hidden = false;
+    document.getElementById('arranque').replaceChildren();      // que no asome por detrás
+    $('teclado').setAttribute('aria-expanded', 'true');
+    campo.focus({ preventScroll: true });
+  }
+  function guardarTeclado() {
+    escrita.hidden = true;
+    campo.value = '';
+    $('teclado').setAttribute('aria-expanded', 'false');
+  }
+  $('teclado').addEventListener('click', () => escrita.hidden ? teclear() : guardarTeclado());
+  // Basta con empezar a escribir: la primera letra ya entra en la casilla
+  addEventListener('keydown', e => {
+    if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey || dialogo.open || !borrador.hidden) return;
+    if (e.target.closest && e.target.closest('input, textarea, select') || e.key === ' ') return;
+    teclear();
+  });
+  campo.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { guardarTeclado(); return; }
+    if (e.key === 'Tab' && !e.shiftKey && !campo.value && ejemplo) { e.preventDefault(); campo.value = ejemplo; return; }
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();         // con las flechas vuelve lo que ya le has escrito
+    repaso = limitar(repaso + (e.key === 'ArrowUp' ? -1 : 1), 0, dichas.length);
+    campo.value = dichas[repaso] || '';
+  });
+  escrita.addEventListener('submit', e => {
+    e.preventDefault();
+    const frase = campo.value.trim();
+    campo.value = '';
+    if (frase) decirle(frase);
+  });
+  async function decirle(frase) {
+    if (dichas[dichas.length - 1] !== frase) dichas.push(frase);
+    repaso = dichas.length;
+    if (!audio) await activar();
+    if (!audio) return;
+    audio.contexto.resume().catch(() => {});
+    callar();
+    prefijo = '';
+    ultimo = frase;
+    avisar('Tú: ' + frase, 0);
+    pulso();
+    enviarFrase(true);
+  }
+
+  /* ---------- Tarjeta de información ---------- */
+  const tarjeta = $('tarjeta');
+  let quitarTarjeta;
+  function ocultarTarjeta() { tarjeta.classList.remove('visible'); }
+  function mostrarTarjeta({ titulo, filas, ejemplos: conEjemplos }) {
+    tarjeta.querySelector('h2').textContent = titulo;
+    // Siempre como texto: titulares y correos los escriben otros
+    tarjeta.querySelector('ul').replaceChildren(...filas.map(f => {
+      const li = document.createElement('li');
+      let destino = li;
+      if (/^https:\/\//.test(f.url)) {
+        destino = document.createElement('a');
+        destino.href = f.url;
+        destino.target = '_blank';
+        destino.rel = 'noopener noreferrer';
+        li.append(destino);
+      }
+      destino.append(f.titulo);
+      if (f.detalle) {
+        const d = document.createElement('small');
+        // En la ayuda (texto de la casa, nunca de fuera) cada «frase» se puede pulsar
+        if (conEjemplos) d.append(...f.detalle.split(/(«[^»]+»)/).map(x => x[0] === '«' ? fraseViva(x.slice(1, -1)) : x));
+        else d.textContent = f.detalle;
+        li.append(d);
+      }
+      if (f.barra !== undefined) {
+        const b = document.createElement('i');
+        b.style.setProperty('--parte', f.barra);
+        li.append(b);
+      }
+      return li;
+    }));
+    tarjeta.classList.add('visible');
+    programarCierre();
+  }
+  function fraseViva(frase) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'frase';
+    b.textContent = frase;
+    b.addEventListener('click', () => {
+      if (!/…/.test(frase)) { decirle(frase); return; }
+      teclear();        // le falta algo: se deja escrita para completarla
+      campo.value = frase.replace(/…\??$/, '').replace('…', ' ');
+    });
+    return b;
+  }
+  function programarCierre() {
+    clearTimeout(quitarTarjeta);
+    quitarTarjeta = setTimeout(() => tarjeta.matches(':hover, :focus-within') ? programarCierre() : ocultarTarjeta(), 40000);
+  }
+  tarjeta.querySelector('.cerrar').addEventListener('click', ocultarTarjeta);
+
+  /* ---------- Ajustes ---------- */
+  const dialogo = $('ajustes');
+  async function pedirAjustes(cuerpo) {
+    const r = await fetch('/api/ajustes', cuerpo && {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo)
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    return d;
+  }
+  const motivo = e => e instanceof TypeError ? 'No hay conexión con server.py.' : e.message;
+
+  function pintarAjustes(a, conPerfil) {
+    if (conPerfil) {
+      const perfil = dialogo.querySelector('[data-accion="perfil"]').elements;
+      perfil.trato.value = a.trato;
+      perfil.ciudad.value = a.ciudad;
+    }
+    const av = dialogo.querySelector('[data-accion="avisos"]').elements;
+    av.activos.value = !a.avisos.activos ? 'no' : a.avisos.globos === false ? 'abierto' : 'si';
+    av.desde.value = a.avisos.desde;
+    av.hasta.value = a.avisos.hasta;
+    const ap = dialogo.querySelector('[data-accion="apertura"]').elements;
+    dialogo.querySelector('[data-accion="movil_pantalla"]').elements.ver.value = a.movil_pantalla ? 'si' : 'no';
+    for (const k in a.apertura) if (ap[k]) ap[k].value = k === 'cancion' ? a.apertura[k] : a.apertura[k] ? 'si' : 'no';
+    $('estadoAjustes').replaceChildren(...a.estado.map(x => {
+      const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('span');
+      b.type = 'button';
+      b.className = x.ok ? 'ok' : '';
+      d.textContent = x.detalle;
+      b.append(x.nombre, d);
+      b.addEventListener('click', () => irA(x.ir));
+      li.append(b);
+      return li;
+    }));
+    if (a.instalados) dialogo.querySelector('[name="programa"]').replaceChildren(...a.instalados.map(n => new Option(n, n)));
+    formVoz.elements.voz.value = a.voz;
+    dialogo.querySelector('[data-accion="idioma"]').elements.idioma.value = a.idioma || 'es';
+    $('estadoIA').textContent = a.ia ? `Activada con ${a.ia}.` : a.servicio_ia ? '' : 'Sin configurar: solo órdenes directas.';
+    $('estadoYoutube').textContent = a.youtube_archivo ? 'Archivo JSON (ya guardado; solo si quieres cambiarlo)' : 'Archivo JSON de Google';
+    $('estadoBuscador').textContent = a.buscador ? 'Ahora está activada.' : '';
+    for (const ul of dialogo.querySelectorAll('[data-lista]')) {
+      ul.replaceChildren(...a[ul.dataset.lista].map(x => {
+        const li = document.createElement('li');
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.textContent = 'Quitar';
+        quitar.setAttribute('aria-label', 'Quitar ' + x.nombre);
+        quitar.addEventListener('click', async () => {
+          try { pintarAjustes((await pedirAjustes({ accion: 'quitar', lista: ul.dataset.lista, id: x.id })).ajustes); }
+          catch (e) { avisar(motivo(e)); }
+        });
+        li.append(x.detalle ? `${x.nombre} · ${x.detalle}` : x.nombre, quitar);
+        return li;
+      }));
+    }
+  }
+
+  // El permiso se da en otra pestaña: se mira cada poco si ya ha llegado
+  let esperaGoogle;
+  function esperarGoogle(salida) {
+    const limite = Date.now() + 15 * 60000;
+    clearInterval(esperaGoogle);
+    esperaGoogle = setInterval(async () => {
+      if (Date.now() > limite) return clearInterval(esperaGoogle);
+      try {
+        const a = await pedirAjustes();
+        if (!a.youtube.length || a.youtube_espera) return;
+        clearInterval(esperaGoogle);
+        pintarAjustes(a);
+        salida.textContent = 'Canal conectado. Pregúntame cómo va.';
+      } catch (e) { /* se reintenta */ }
+    }, 2000);
+  }
+
+  const buscador = $('buscarAjuste'), secciones = [...dialogo.querySelectorAll('section')];
+  function irA(grupo) {
+    buscador.value = '';
+    for (const s of secciones) s.hidden = s.dataset.grupo !== grupo;
+    for (const b of dialogo.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.ir === grupo);
+    $('sinAjustes').hidden = true;
+    $('cuerpoAjustes').scrollTop = 0;
+  }
+  dialogo.querySelector('nav').addEventListener('click', e => { if (e.target.dataset.ir) irA(e.target.dataset.ir); });
+  buscador.addEventListener('input', () => {
+    const palabras = normalizar(buscador.value).trim().split(/\s+/).filter(Boolean);
+    if (!palabras.length) return irA('estado');
+    for (const s of secciones) s.hidden = s.dataset.grupo === 'estado' || !palabras.every(p => normalizar(s.textContent).includes(p));
+    for (const b of dialogo.querySelectorAll('nav button')) b.setAttribute('aria-current', 'false');
+    $('sinAjustes').hidden = secciones.some(s => !s.hidden);
+  });
+  irA('estado');
+
+  async function abrirAjustes(grupo) {
+    if (grupo || !dialogo.open) irA(grupo || 'estado');
+    if (dialogo.open) return;
+    dialogo.showModal();
+    try { pintarAjustes(await pedirAjustes(), true); }
+    catch (e) { avisar(motivo(e)); }
+  }
+  $('engranaje').addEventListener('click', () => abrirAjustes());
+  dialogo.querySelector('.cerrar').addEventListener('click', () => dialogo.close());
+  dialogo.addEventListener('close', () => {  // que no quede ninguna contraseña a medio escribir
+    for (const c of dialogo.querySelectorAll('input[type="password"]')) c.value = '';
+    for (const p of dialogo.querySelectorAll('.resultado')) p.textContent = '';
+  });
+  for (const f of dialogo.querySelectorAll('form[data-accion]')) {
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (f.dataset.accion === 'restaurar' && !confirm('¿Volver a los datos de la última copia de un día anterior?')) return;
+      const salida = f.querySelector('.resultado'), enviar = f.querySelector('button');
+      enviar.disabled = true;
+      salida.className = 'resultado';
+      salida.textContent = 'Comprobando…';
+      try {
+        const campos = Object.fromEntries(new FormData(f));
+        if (campos.archivo instanceof File) {
+          if (campos.archivo.size > 8000) throw new Error('Ese archivo no es el de Google: es demasiado grande.');
+          campos.archivo = await campos.archivo.text();
+        }
+        const d = await pedirAjustes({ accion: f.dataset.accion, ...campos });
+        pintarAjustes(d.ajustes, f.dataset.accion === 'perfil');
+        if (!['perfil', 'avisos', 'apertura', 'movil_pantalla', 'idioma'].includes(f.dataset.accion)) f.reset();
+        salida.textContent = d.mensaje;
+        if (f.dataset.accion === 'idioma' && campos.idioma !== IDIOMA.idioma) {
+          try { sessionStorage.setItem('ajustes', 'general'); } catch (e) { /* se abrirá por el principio */ }
+          return location.reload();
+        }
+        if (d.enlace) {
+          const enlace = document.createElement('a');
+          Object.assign(enlace, { href: d.enlace, target: '_blank', rel: 'noopener', textContent: 'Abrir Google' });
+          salida.append(' ', enlace);
+          enlace.click();
+          esperarGoogle(salida);
+        }
+      } catch (err) {
+        salida.classList.add('mal');
+        salida.textContent = motivo(err);
+      } finally {
+        enviar.disabled = false;
+      }
+    });
+  }
+
+  // El carácter se ajusta en este navegador y se nota en la siguiente frase
+  const formVoz = $('ajustesVoz'), vozNormal = { estilo, volumen: VOLUMEN, velocidad: VELOCIDAD };
+  function aplicarVoz(v) {
+    estilo = ESTILOS[v.estilo] ? v.estilo : vozNormal.estilo;
+    VOLUMEN = limitar(+v.volumen || vozNormal.volumen, 0.1, 0.8);
+    VELOCIDAD = limitar(+v.velocidad || ESTILOS[estilo].velocidad, 0.8, 1.05);
+    formVoz.elements.estilo.value = estilo;
+    formVoz.elements.volumen.value = VOLUMEN;
+    formVoz.elements.velocidad.value = VELOCIDAD;
+    if (audio) audio.caracter();
+    restaurarVolumen();
+  }
+  try { aplicarVoz(JSON.parse(localStorage.getItem('voz')) || vozNormal); } catch (e) { aplicarVoz(vozNormal); }
+  formVoz.elements.atencion.value = siempre ? 'siempre' : 'nombre';
+  function cambiarRitmo(valor) {
+    aplicarVoz({ estilo, volumen: VOLUMEN, velocidad: valor === 'normal' ? 0 : VELOCIDAD + (valor === 'mas' ? 0.06 : -0.06) });
+    localStorage.setItem('voz', JSON.stringify({ estilo, volumen: VOLUMEN, velocidad: VELOCIDAD }));
+  }
+  const salidaVoz = formVoz.querySelector('.resultado');
+  async function escucharVoz() {
+    if (!audio) { salidaVoz.textContent = 'Activa antes el núcleo para poder oírla.'; return; }
+    const { contexto, entradaVoz } = audio;
+    salidaVoz.textContent = 'Preparando…';
+    try {
+      const r = await fetch('/api/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      callar();
+      const f = contexto.createBufferSource();
+      if (!d.audio) {
+        const u = new SpeechSynthesisUtterance(d.texto), v = vozDeAqui();
+        u.lang = LOCAL; u.pitch = 0.85;
+        if (v) u.voice = v;
+        eco = { texto: d.texto, hasta: performance.now() + 6000 };
+        speechSynthesis.speak(u);
+        salidaVoz.textContent = '';
+        return;
+      }
+      f.buffer = await contexto.decodeAudioData(Uint8Array.from(atob(d.audio), c => c.charCodeAt(0)).buffer);
+      f.playbackRate.value = d.audio_type === 'audio/mpeg' ? 1 : VELOCIDAD;
+      eco = { texto: 'Todos los sistemas están en línea ' + dialogo.querySelector('[name="trato"]').value, hasta: performance.now() + 6000 };
+      f.connect(entradaVoz);
+      f.start();
+      salidaVoz.textContent = d.aviso;
+    } catch (e) { salidaVoz.textContent = motivo(e); }
+  }
+  formVoz.addEventListener('input', async e => {
+    if (e.target.name === 'voz') {
+      try { await pedirAjustes({ accion: 'voz', voz: e.target.value }); escucharVoz(); }
+      catch (err) { salidaVoz.textContent = motivo(err); }
+      return;
+    }
+    if (e.target.name === 'atencion') {
+      siempre = e.target.value === 'siempre';
+      localStorage.setItem('atencion', e.target.value);
+      return;
+    }
+    const v = Object.fromEntries(new FormData(formVoz));
+    if (e.target.name === 'estilo') v.velocidad = ESTILOS[v.estilo].velocidad;
+    aplicarVoz(v);
+    localStorage.setItem('voz', JSON.stringify({ estilo, volumen: VOLUMEN, velocidad: VELOCIDAD }));
+    if (e.target.name === 'estilo') escucharVoz();
+  });
+  $('probarVoz').addEventListener('click', escucharVoz);
+  formVoz.addEventListener('submit', e => e.preventDefault());
+  formVoz.addEventListener('reset', e => { e.preventDefault(); localStorage.removeItem('voz'); aplicarVoz({ ...vozNormal, velocidad: 0 }); });
+
+  /* ---------- Borrador de correo ---------- */
+  const borrador = $('borrador'), salidaBorrador = borrador.querySelector('.resultado');
+  let idBorrador = '', sincronizar;
+  async function tramitar(accion) {
+    clearTimeout(sincronizar);
+    const r = await fetch('/api/correo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accion, id: idBorrador, ...Object.fromEntries(new FormData(borrador)) })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    return d.mensaje;
+  }
+  function abrirBorrador(b) {
+    clearTimeout(sincronizar);
+    idBorrador = b.id;
+    $('borradorCuenta').textContent = b.cuenta;
+    for (const campo of ['para', 'asunto', 'texto']) borrador.elements[campo].value = b[campo];
+    salidaBorrador.textContent = '';
+    borrador.hidden = false;
+    const vacio = ['para', 'texto'].find(c => !b[c]);
+    if (vacio) borrador.elements[vacio].focus();
+  }
+  // Lo que corrijas a mano también vale si luego confirmas de viva voz
+  borrador.addEventListener('input', () => {
+    clearTimeout(sincronizar);
+    sincronizar = setTimeout(() => tramitar('editar').catch(fallar), 250);
+  });
+  function fallar(e) { salidaBorrador.className = 'resultado mal'; salidaBorrador.textContent = motivo(e); }
+  borrador.addEventListener('submit', async e => {
+    e.preventDefault();
+    const enviar = borrador.querySelector('[type="submit"]');
+    enviar.disabled = true;
+    salidaBorrador.className = 'resultado';
+    salidaBorrador.textContent = 'Enviando…';
+    try { avisar(await tramitar('enviar'), 8000); borrador.hidden = true; }
+    catch (err) { fallar(err); }
+    finally { enviar.disabled = false; }
+  });
+  $('descartar').addEventListener('click', () => { borrador.hidden = true; tramitar('descartar').catch(() => {}); });
+
+
+
+  /* ---------- Panel de datos en vivo ---------- */
+  const historia = [];
+  let vivo = null;             // últimos datos recibidos
+  const crear = (tipo, texto, clase) => {
+    const n = document.createElement(tipo);
+    if (texto !== undefined) n.textContent = texto;
+    if (clase) n.className = clase;
+    return n;
+  };
+  function medida(nombre, valor, texto, alta) {
+    const m = crear('div', undefined, 'medida' + (alta ? ' alta' : '')), i = crear('i');
+    i.style.setProperty('--v', limitar(valor, 0, 100));
+    m.append(crear('span', nombre), crear('b', texto), i);
+    return m;
+  }
+  function linea(izquierda, derecha) {
+    const li = crear('li');
+    li.append(crear('span', izquierda), crear('b', derecha));
+    return li;
+  }
+  function pintarPanel(d) {
+    const e = d.equipo;
+    historia.push(e.procesador_porcentaje);
+    if (historia.length > 40) historia.shift();
+    const disco = 100 * (1 - e.disco_libre_gb / e.disco_total_gb);
+    const grafica = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    grafica.setAttribute('viewBox', '0 0 39 30');
+    grafica.setAttribute('preserveAspectRatio', 'none');
+    const trazo = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    trazo.setAttribute('points', historia.map((v, i) => `${39 - (historia.length - 1 - i)},${29 - v * 0.28}`).join(' '));
+    grafica.append(trazo);
+    $('datosEquipo').replaceChildren(crear('h2', 'Equipo'),
+      medida('Procesador', e.procesador_porcentaje, e.procesador_porcentaje + ' %', e.procesador_porcentaje > 85),
+      medida('Memoria', e.ram_usada_porcentaje, e.ram_usada_porcentaje + ' %', e.ram_usada_porcentaje > 88),
+      medida('Disco', disco, Math.round(e.disco_libre_gb) + ' GB libres', disco > 92),
+      ...(e.bateria_porcentaje === undefined ? [] :
+        [medida(e.enchufado ? 'Batería, cargando' : 'Batería', e.bateria_porcentaje, e.bateria_porcentaje + ' %', e.bateria_porcentaje < 20)]),
+      grafica);
+    const t = d.tiempo;
+    $('datosTiempo').replaceChildren(...(t ? [crear('h2', t.ciudad), crear('b', t.ahora + '°', 'grande'),
+      crear('div', t.cielo_ahora), crear('div', `${t.min}° a ${t.max}°, lluvia ${t.lluvia} %`)] : []));
+    const dia = crear('ul');
+    const citas = (d.citas || []).filter(c => !c.hora || c.hora.padStart(5, '0') > new Date().toTimeString().slice(0, 5));
+    for (const c of citas.slice(0, 3)) dia.append(linea(c.titulo, c.hora || 'hoy'));
+    for (const [nombre, n] of Object.entries(d.listas).slice(0, 3)) dia.append(linea('Lista de ' + nombre, n));
+    if (d.suscriptores !== undefined) dia.append(linea('Suscriptores', d.suscriptores.toLocaleString(LOCAL)));
+    $('datosDia').replaceChildren(...(dia.childElementCount ? [crear('h2', 'Pendiente'), dia] : []));
+    pintarAvisos();
+  }
+  function pintarAvisos() {
+    if (!vivo) return;
+    const lista = crear('ul');
+    for (const a of vivo.avisos) {
+      const f = new Date(a.cuando), s = Math.round((f - Date.now()) / 1000);
+      if (s < 0) continue;
+      const dos = n => String(n).padStart(2, '0');
+      const falta = s < 3600 ? `${dos(Math.floor(s / 60))}:${dos(s % 60)}` : s < 64800
+        ? f.toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' }) : f.toLocaleDateString(LOCAL, { weekday: 'short', day: 'numeric' });
+      lista.append(linea(a.texto || a.tipo[0].toUpperCase() + a.tipo.slice(1), falta));
+    }
+    $('datosAvisos').replaceChildren(...(lista.childElementCount ? [crear('h2', 'Programado'), lista] : []));
+  }
+  async function refrescarPanel() {
+    if (document.hidden || gusto.panel === 'no' || !matchMedia('(min-width: 901px) and (min-height: 621px)').matches) return;
+    try {
+      const r = await fetch('/api/panel');
+      if (!r.ok) throw new Error();
+      vivo = await r.json();
+      pintarPanel(vivo);
+      $('datos').classList.add('visible');
+    } catch (e) { $('datos').classList.remove('visible'); }
+  }
+  if (location.protocol !== 'file:') {
+    refrescarPanel();
+    setInterval(() => { if (!turno || turno.sono) refrescarPanel(); }, 5000);
+    setInterval(() => { if (!document.hidden) pintarAvisos(); }, 1000);
+  }
+  function arrancar() {
+    if (!escrita.hidden) return;
+    const lista = $('arranque'), e = vivo && vivo.equipo;
+    const pasos = [['Micrófono', 'listo'], ['Voz', 'lista'],
+      ...(e ? [['Memoria libre', (e.ram_total_gb - e.ram_usada_gb).toFixed(1) + ' GB'], ['Procesador', e.procesador_porcentaje + ' %']] : []),
+      ...(vivo && vivo.tiempo ? [[vivo.tiempo.ciudad, vivo.tiempo.ahora + '°']] : []),
+      ...(vivo ? [['Avisos programados', String(vivo.avisos.length)]] : []), ['Todos los sistemas', 'en línea']];
+    lista.replaceChildren(...pasos.map(([a, b], i) => {
+      const li = linea(a, b);
+      li.style.animationDelay = i * 0.14 + 's';
+      return li;
+    }));
+    lista.classList.add('visible');
+    setTimeout(() => lista.classList.remove('visible'), 4200);
+  }
+
+  /* ---------- Pantalla completa ---------- */
+  const botonPantalla = $('pantalla');
+  const modoCompleto = window.matchMedia('(display-mode: fullscreen)');
+  function rotular() {
+    botonPantalla.textContent = document.fullscreenElement || modoCompleto.matches
+      ? 'Salir de pantalla completa [F11]' : 'Pantalla completa [F11]';
+  }
+  botonPantalla.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (modoCompleto.matches) avisar('Pulsa F11 para salir.'); // la abrió el navegador
+      else await document.documentElement.requestFullscreen();
+    } catch (e) {
+      avisar('Pulsa F11 para cambiar a pantalla completa.');
+    }
+  });
+  document.addEventListener('fullscreenchange', rotular);
+  modoCompleto.addEventListener('change', rotular);
+
+  /* ---------- Dibujo (WebGL): las formas las calcula la tarjeta gráfica ---------- */
+  const lienzo = $('lienzo');
+  // Se elige en Ajustes: Windows puede tener apagadas sus animaciones y aquí son la gracia
+  const quieto = { get matches() { return gusto.movimiento === 'suave'; } };
+  const COMUN = `
+    precision highp float;
+    uniform vec2 pantalla, centro;
+    uniform float R, t, giro, voz, agudos, luz, encendido, escala, formaA, formaB, mezcla, clima, letras, cambio, fuga;
+    uniform vec3 colorA, colorB;
+    const float TAU = 6.2831853;
+    vec4 colocar(vec2 px) { return vec4((centro + px) / pantalla * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); }
+    vec3 girar(vec3 p) {
+      float a = giro * .28, b = .38 + sin(t * .2) * .12;
+      p = vec3(p.x * cos(a) + p.z * sin(a), p.y, p.z * cos(a) - p.x * sin(a));
+      return vec3(p.x, p.y * cos(b) - p.z * sin(b), p.y * sin(b) + p.z * cos(b));
+    }
+    vec2 sitio = vec2(0.);   // lugar de la partícula cuando escriben un texto
+    // Cada partícula conoce su sitio en todas las figuras; al cambiar, viaja de una a otra
+    vec3 figura(vec4 p, float f) {
+      vec3 s = p.xyz;
+      if (f < .5) return s;
+      float a = atan(s.z, s.x);
+      if (f < 1.5) { float b = acos(clamp(s.y, -1., 1.)) * 2., r = .78 + .3 * cos(b); return vec3(cos(a) * r, .3 * sin(b), sin(a) * r); }
+      if (f < 2.5) { vec3 m = abs(s); return s / max(m.x, max(m.y, m.z)) * .7; }
+      if (f < 3.5) {
+        float b = atan(s.x, s.y), k = sin(b);
+        return vec3(16. * k * k * k, -13. * cos(b) + 5. * cos(2. * b) + 2. * cos(3. * b) + cos(4. * b), 0.) / 16. * length(s.xy) + vec3(0., 0., s.z * .4);
+      }
+      if (f < 4.5) { float g = s.y * 6. + step(.5, p.w) * 3.1416; return vec3(cos(g) * .45, s.y * 1.2, sin(g) * .45) + s * .07; }
+      if (f > 11.5) {   // átomo: núcleo y tres órbitas
+        if (p.w < .2) return s * .24;
+        float g = floor(fract(p.w * 7.3) * 3.) * 1.0472, x = cos(a + t * .5) * 1.15, y = sin(a + t * .5) * .36;
+        return vec3(x * cos(g) - y * sin(g), x * sin(g) + y * cos(g), sin(a * 2. + g) * .2) + s * .025;
+      }
+      if (f > 10.5) { float d = 1. + sin(a) * sin(a); return vec3(1.25 * cos(a) / d, 1.25 * sin(a) * cos(a) / d, sin(a) * .25) + s * .11; }   // infinito
+      if (f > 9.5) {    // reactor: aros concéntricos y bobinas
+        float g = floor(p.w * 3.999), k = g < 1. ? .3 : g < 3. ? .68 + .16 * fract(p.w * 29.) : 1.08;
+        if (g > .5 && g < 2.5) { float u = (a / TAU + .5) * 10.; a = (floor(u) + .5 + (fract(u) - .5) * .62) / 10. * TAU; }
+        return vec3(cos(a) * k, sin(a) * k, s.y * .1);
+      }
+      if (f > 8.5) {    // pirámide
+        float m = max(abs(s.x), abs(s.z)) + .0001, v = (s.y + .5) / 1.5, k = v < 0. ? .9 * length(s.xz) / .866 : .9 * (1. - v);
+        return vec3(s.x / m * k, v < 0. ? .75 : .75 - 1.75 * v, s.z / m * k);
+      }
+      if (f > 7.5) { float k = .5 - .5 * s.y, g = a + s.y * 5. - t * 1.6; return vec3(cos(g), 0., sin(g)) * (.07 + .72 * pow(k, 1.7) + p.w * .1) + vec3(sin(t + s.y * 2.) * .1 * (1. - k), s.y * 1.15, 0.); }   // tornado
+      if (f > 6.5) {    // saturno
+        if (p.w < .5) return s * .58;
+        float k = .82 + .42 * fract(p.w * 31.);
+        return vec3(cos(a) * k, 0., sin(a) * k);
+      }
+      if (f > 5.5) return vec3(sitio, (p.w - .5) * .05);
+      float r = .12 + 1.1 * fract(p.w * 3.7), g = floor(fract(p.w * 17.) * 3.) * 2.0944 - r * 4. + a * .13;
+      return vec3(cos(g) * r, s.y * .07 / (r + .25), sin(g) * r);
+    }
+    vec3 cuerpo(vec4 p) { return mix(figura(p, formaA), figura(p, formaB), smoothstep(0., 1., clamp(mezcla * 1.4 - p.w * .4, 0., 1.))); }
+    // Plano de luz que recorre la figura de arriba abajo
+    float barrido(vec3 q) { float d = (q.y - sin(t * .55) * 1.25) * 11.; return exp(-d * d); }
+    // Superficie ondulada por la voz; al encender, las partículas llegan desde fuera
+    vec3 esfera(vec4 p) {
+      float onda = sin(p.y * 7. + t * 6.) * sin(p.x * 5. - t * 4. + p.z * 4.);
+      float llega = smoothstep(p.w * .5, p.w * .5 + .5, encendido);
+      vec3 q = cuerpo(p) * (1. + fuga * (.25 + 1.9 * fract(p.w * 13.7))) * (1. + onda * (.008 + voz * .13)) * mix(1.5 + p.w * 1.3, 1., llega);
+      float vuelta = (1. - llega) * 2.5;
+      q.xz = mat2(cos(vuelta), sin(vuelta), -sin(vuelta), cos(vuelta)) * q.xz;
+      return mix(girar(q), q, letras);
+    }`;
+  const COLOR = 'precision mediump float; varying vec3 color;';
+  const PROGRAMAS = {
+    // Resplandor, núcleo de plasma y ondas expansivas
+    nucleo: [`${COMUN}
+      attribute vec2 a; varying vec2 q;
+      void main() { q = a * 2.3; gl_Position = colocar(q * R); }`, `
+      precision highp float; varying vec2 q;
+      uniform float t, voz, luz, encendido, cuenta, letras; uniform vec3 colorA, colorB, ondas;
+      float anillo(float d, float e) { float x = (d - e * 2.1) * (16. - e * 7.); return exp(-x * x) * max(0., 1. - e); }
+      void main() {
+        float d = length(q), a = atan(q.y, q.x);
+        float r = (.15 + voz * .12) * (.4 + .6 * encendido);
+        float plasma = sin(q.x * 21. + t * 2.1) + sin(q.y * 18. - t * 1.7) + sin((q.x + q.y) * 14. + t * 2.9);
+        float nucleo = exp(-d * d / (r * r) * (1. + plasma * .12));
+        float rayos = pow(.5 + .5 * sin(a * 9. + t * .7 + sin(a * 4. - t) * 1.5), 5.) * exp(-d * 5.5) * (.25 + voz * .9);
+        float halo = exp(-d * d * 1.5) * .17 + exp(-d * d * 9.) * .3;
+        float borde = exp(-pow((d - 1.) * 9., 2.)) * .07;
+        float onda = anillo(d, ondas.x) + anillo(d, ondas.y) + anillo(d, ondas.z);
+        nucleo *= 1. - letras * .93; rayos *= 1. - letras;
+        vec3 c = colorA * (halo + borde) + colorB * (rayos + onda * .5 + nucleo * .7) + vec3(.8, 1., 1.) * pow(nucleo, 2.5) * .8;
+        c *= luz * smoothstep(2.3, 1.7, d);
+        if (cuenta >= 0.) {   // aro del temporizador: se vacía como las agujas de un reloj
+          float aro = exp(-pow((d - 1.74) * 75., 2.)), parte = fract(a / 6.2831853 + .25);
+          c += (parte < cuenta ? colorB * .9 : colorA * .1) * aro + vec3(1.) * aro * exp(-pow((parte - cuenta) * 90., 2.));
+        }
+        gl_FragColor = vec4(c, 0.);
+      }`],
+    // Malla entre partículas vecinas, recorrida por destellos
+    malla: [`${COMUN}
+      attribute vec4 p; varying vec3 color;
+      void main() {
+        vec3 q = esfera(p);
+        float fondo = clamp(q.z * .5 + .5, 0., 1.);
+        float destello = pow(.5 + .5 * sin(p.y * 5. + p.x * 3. - t * 1.6), 10.);
+        color = colorA * (.03 + .17 * fondo * fondo + destello * (.16 + voz * .5) * fondo) * luz * encendido * encendido * mix(1., .25, step(3.5, mix(formaA, formaB, step(.5, mezcla)))) + colorB * barrido(q) * .1 * luz * encendido;
+        color *= (1. - letras) * (1. - min(1., fuga * 1.5));
+        gl_Position = colocar(q.xy * R / (1. - q.z * .12));
+      }`, `${COLOR} void main() { gl_FragColor = vec4(color, 0.); }`],
+    // Partículas: superficie, enjambre interior y polvo en órbita
+    puntos: [`${COMUN}
+      attribute vec4 p; attribute float tipo; attribute vec4 letra; varying vec3 color;
+      void main() {
+        float ya = clamp(cambio * 1.5 - p.w * .5, 0., 1.);
+        sitio = mix(letra.xy, letra.zw, ya * ya * (3. - 2. * ya));
+        vec3 q; float tam, brillo = .72 + .28 * sin(t * (2. + agudos * 14.) + p.w * 40.);
+        if (tipo < .5) { q = esfera(p); tam = .02 + p.w * .016; brillo += barrido(q) * 1.1; }
+        else if (tipo < 1.5) {
+          float b = giro * (.5 + p.w) + p.w * 30.;
+          vec3 v = cuerpo(p) * mix(1., .9, step(.5, formaB)); q = girar(vec3(v.x * cos(b) + v.z * sin(b), v.y, v.z * cos(b) - v.x * sin(b)) * (1. + voz * .35)) * mix(2., 1., encendido);
+          q = mix(q, v, letras) * (1. + fuga * 1.6 * fract(p.w * 7.3));
+          tam = .013; brillo *= .75;
+        } else if (clima > .5) {
+          // Lluvia o nieve de verdad: la que hay fuera ahora mismo
+          float nieve = step(1.5, clima), cae = fract(p.w * 31.7 + t * (.55 - nieve * .43) * (.7 + abs(p.w)));
+          q = vec3((p.x / TAU - .5) * 4.4 + nieve * sin(t + p.x * 9.) * .06, cae * 3.6 - 1.8, p.y * .4); tam = .012 + nieve * .012; brillo *= .8;
+        } else {
+          float b = p.x + giro * p.w;
+          q = vec3(cos(b), sin(b) * sin(p.y), sin(b) * cos(p.y)) * p.z; tam = .015; brillo *= .6;
+        }
+        float fondo = clamp(q.z * .5 + .5, 0., 1.);
+        color = mix(colorA, colorB, fract(p.w * 7.)) * (.1 + fondo * fondo) * brillo * (luz + .15) * (1. + letras * step(tipo, 1.5) * 1.6);
+        gl_PointSize = max(2., tam * R * escala * (.6 + fondo * .9) * (1. + voz * .6) * 2. * (1. - letras * step(tipo, 1.5) * .45));
+        gl_Position = colocar(q.xy * R / (1. - q.z * .12));
+      }`, `${COLOR}
+      void main() {
+        vec2 v = gl_PointCoord * 2. - 1.; float d = dot(v, v);
+        if (d > 1.) discard;
+        gl_FragColor = vec4(color * exp(-d * 5.) * .9 + vec3(.7) * color.b * exp(-d * 28.), 0.);
+      }`],
+    // Cintas luminosas: giroscopios, arcos y corona del espectro
+    cintas: [`${COMUN}
+      uniform float espectro[36];
+      attribute vec2 u; attribute vec4 a, b; attribute vec2 c; varying vec3 color; varying float lado;
+      vec3 punto(float s) {
+        if (a.x < .5) {
+          float g = giro * b.x + s * TAU * b.y * encendido, i = a.z + sin(t * .23 + c.y) * .15;
+          vec3 q = vec3(cos(g), sin(g) * cos(i), sin(g) * sin(i)) * a.y;
+          return vec3(q.x * cos(a.w) - q.y * sin(a.w), q.x * sin(a.w) + q.y * cos(a.w), q.z);
+        }
+        if (a.x < 1.5) { float g = c.y + giro * b.x + s * b.y * encendido; return vec3(cos(g), sin(g), 0.) * a.y; }
+        float alto = .014 + espectro[int(a.z)] * .2;
+        return vec3(cos(c.y), sin(c.y), 0.) * (a.y + s * alto * encendido);
+      }
+      void main() {
+        vec3 q = punto(u.x), w = punto(u.x + .01);
+        vec2 p = q.xy / (1. - q.z * .12), v = w.xy / (1. - w.z * .12) - p;
+        vec2 n = normalize(vec2(-v.y, v.x) + 1e-6);
+        float grosor = max(1.2, b.z * R / 150.) * 3.2;
+        lado = u.y;
+        float punta = a.x > 1.5 ? 1. : smoothstep(0., .05, u.x) * smoothstep(1., .95, u.x);
+        float cometa = a.x > 1.5 ? espectro[int(a.z)] : pow(fract(u.x - t * .22 * sign(b.x) + c.y), 7.);
+        float fondo = a.x < .5 ? .3 + .7 * smoothstep(-.3, .3, q.z) : 1.;
+        color = mix(colorA, colorB, c.x) * b.w * luz * punta * fondo * (.55 + cometa * 1.5) * (a.x < .5 || a.y < 1. ? 1. - letras * .75 : 1.);
+        gl_Position = colocar(p * R + n * u.y * grosor);
+      }`, `${COLOR} varying float lado;
+      void main() { float d = lado * lado; gl_FragColor = vec4(color * (exp(-d * 26.) + exp(-d * 4.) * .22), 0.); }`]
+  };
+
+  function crearFormas() {
+    const nodos = (n, r) => Array.from({ length: n }, (_, i) => {
+      const y = 1 - 2 * (i + 0.5) / n, k = Math.sqrt(1 - y * y), a = i * 2.399963;
+      return [Math.cos(a) * k * r, y * r, Math.sin(a) * k * r, Math.random()];
+    });
+    const superficie = nodos(1500, 1), dentro = nodos(420, 1).map(p => {
+      const k = 0.35 + Math.random() * 0.5;
+      return [p[0] * k, p[1] * k, p[2] * k, p[3]];
+    });
+    const polvo = Array.from({ length: 110 }, () => [Math.random() * TAU, (Math.random() - 0.5) * 2.4,
+      1.12 + Math.random() * 0.55, (0.08 + Math.random() * 0.2) * (Math.random() < 0.5 ? -1 : 1)]);
+    const puntos = [[superficie, 0], [dentro, 1], [polvo, 2]].flatMap(([l, tipo]) => l.flatMap(p => [...p, tipo, 0, 0, 0, 0]));
+
+    // En una espiral de Fibonacci, los vecinos están a 13 y 21 puestos
+    const red = nodos(420, 1), malla = [];
+    red.forEach((p, i) => {
+      for (const salto of [13, 21]) if (red[i + salto]) malla.push(...p, ...red[i + salto]);
+    });
+
+    const cintas = [];
+    function cinta(pasos, a, b, c) {
+      const v = (i, lado) => cintas.push(i / pasos, lado, ...a, ...b, ...c);
+      for (let i = 0; i < pasos; i++) { v(i, -1); v(i, 1); v(i + 1, -1); v(i + 1, -1); v(i, 1); v(i + 1, 1); }
+    }
+    // Giroscopios: radio, inclinación, giro lateral, velocidad, porción de círculo, grosor
+    [[1.08, 1.15, 0.35, 0.55, 0.78, 1.8], [1.13, 1.3, -0.65, -0.42, 0.6, 1.3], [1.03, 0.45, 0.9, 0.34, 0.88, 1],
+      [0.72, 0.95, -0.3, -0.8, 0.7, 1.4], [0.56, 1.25, 0.8, 1, 0.55, 1.4]
+    ].forEach(([r, ix, iz, v, arco, g], i) => cinta(80, [0, r, ix, iz], [v, arco, g, 0.95], [i % 2, i]));
+    // Arcos planos: radio, tramos, relleno, velocidad, grosor, brillo
+    [[0.24, 3, 0.7, 0.9, 2, 0.8], [0.31, 24, 0.45, -0.35, 2.6, 0.45], [0.39, 2, 0.6, -0.6, 1.2, 0.7], [1.21, 3, 0.62, 0.22, 1.4, 0.7],
+      [1.46, 4, 0.3, -0.3, 3.4, 0.5], [1.51, 1, 0.82, 0.14, 1, 0.5], [1.59, 2, 0.22, -0.18, 2.2, 0.7], [1.67, 60, 0.12, 0.05, 1.6, 0.35]
+    ].forEach(([r, n, f, v, g, alfa], i) => {
+      const paso = TAU / n;
+      for (let k = 0; k < n; k++) cinta(Math.max(1, Math.ceil(110 * f / n)), [1, r, 0, 0], [v, paso * f, g, alfa], [i % 2, i + k * paso]);
+    });
+    for (let i = 0; i < BARRAS; i++) {
+      cinta(1, [2, 1.25, i < BARRAS / 2 ? i : BARRAS - 1 - i, 0], [1, 1, 1.5, 0.8], [0.8, (i + 0.5) / BARRAS * TAU + Math.PI / 2]);
+    }
+    return {
+      nucleo: { datos: [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1], campos: { a: 2 } },
+      malla: { datos: malla, campos: { p: 4 } },
+      cintas: { datos: cintas, campos: { u: 2, a: 4, b: 4, c: 2 } },
+      puntos: { datos: puntos, campos: { p: 4, tipo: 1, letra: 4 } }
+    };
+  }
+
+  let gl, capas = [];
+  function prepararGrafica() {
+    gl = lienzo.getContext('webgl', { antialias: false, depth: false });
+    if (!gl) { capas = []; avisar('Este equipo no puede mostrar la animación, pero puedes hablarme igual.'); return; }
+    capas = Object.entries(crearFormas()).map(([nombre, { datos, campos }]) => {
+      const programa = gl.createProgram();
+      PROGRAMAS[nombre].forEach((codigo, i) => {
+        const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
+        gl.shaderSource(s, codigo);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(nombre, gl.getShaderInfoLog(s));
+        gl.attachShader(programa, s);
+      });
+      gl.linkProgram(programa);
+      const memoria = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, memoria);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.STATIC_DRAW);
+      const ancho = Object.values(campos).reduce((a, b) => a + b);
+      const lugares = {};
+      for (let i = gl.getProgramParameter(programa, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
+        const u = gl.getActiveUniform(programa, i).name.replace('[0]', '');
+        lugares[u] = gl.getUniformLocation(programa, u);
+      }
+      return {
+        nombre, datos: nombre === 'puntos' && new Float32Array(datos), programa, memoria, ancho, lugares, total: datos.length / ancho,
+        modo: { malla: gl.LINES, puntos: gl.POINTS }[nombre] ?? gl.TRIANGLES,
+        campos: Object.entries(campos).map(([c, n]) => [gl.getAttribLocation(programa, c), n])
+      };
+    });
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    ajustar();
+  }
+
+  let ancho, alto, escala, corrido = 0;
+  function ajustar() {
+    ancho = window.innerWidth;
+    alto = window.innerHeight;
+    escala = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1.4e6 / (ancho * alto))) * (gusto.calidad === 'alta' ? 1 : gusto.calidad === 'ahorro' ? 0.65 : alivio);
+    lienzo.width = Math.round(ancho * escala);
+    lienzo.height = Math.round(alto * escala);
+    if (gl) gl.viewport(0, 0, lienzo.width, lienzo.height);
+  }
+  window.addEventListener('resize', ajustar);
+  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); capas = []; });
+  lienzo.addEventListener('webglcontextrestored', prepararGrafica);
+
+  // Cada estado tiene su color, su ritmo y su brillo
+  const ESTADOS = {
+    reposo: { texto: 'EN REPOSO', a: [0.03, 0.3, 0.5], b: [0.1, 0.5, 0.7], ritmo: 0.4, luz: 0.75, encendido: 0.62 },
+    espera: { texto: 'DI «NIMBO»', a: [0, 0.42, 0.72], b: [0.1, 0.66, 0.9], ritmo: 0.6, luz: 0.66, encendido: 1 },
+    escucha: { texto: 'TE ESCUCHO', a: [0, 0.78, 1], b: [0.3, 1, 1], ritmo: 1, luz: 0.85, encendido: 1 },
+    piensa: { texto: 'PENSANDO', a: [0, 0.62, 0.95], b: [1, 0.68, 0.2], ritmo: 3.2, luz: 0.95, encendido: 1 },
+    habla: { texto: 'HABLANDO', a: [0, 0.83, 1], b: [0.5, 1, 1], ritmo: 1.2, luz: 0.95, encendido: 1 }
+  };
+  const ahora3 = { a: [...ESTADOS.reposo.a], b: [...ESTADOS.reposo.b], ritmo: 0.4, luz: 0.2, encendido: 0 };
+  const FIGURAS = ['esfera', 'anillo', 'cubo', 'corazon', 'helice', 'galaxia', 'letras', 'saturno', 'tornado', 'piramide', 'reactor', 'infinito', 'atomo'];
+  let formaA = 0, formaB = 0, mezcla = 1, figura = 0;
+  let vitrina;   // modo escaparate: va cambiando de figura hasta que se pide otra
+  function transformar(nombre) {
+    clearInterval(vitrina);
+    if (nombre === 'escaparate') {
+      const paso = () => {
+        if (escrito && !enReloj) return;      // está enseñando un resultado: que se lea
+        const otras = FIGURAS.map((_, i) => i).filter(i => i !== 6 && i !== figura);
+        transformarA(otras[Math.floor(Math.random() * otras.length)]);
+      };
+      enReloj = false; escrito = ''; clearTimeout(finEscrito);
+      paso();
+      vitrina = setInterval(paso, 12000);
+      return;
+    }
+    escrito = nombre === 'reloj' ? escrito : '';
+    enReloj = nombre === 'reloj';
+    clearTimeout(finEscrito);
+    if (enReloj) escribir(horaCorta(), 0, true);
+    else figura = Math.max(0, FIGURAS.indexOf(nombre));
+  }
+  function transformarA(i) { figura = i; pulso(); }
+  // Las partículas forman un texto corto. Sin duración, se queda hasta que se pida otra figura
+  let escrito = '', cambio = 1, letras = 0, enReloj = false, finEscrito = 0, antesDeEscribir = 0;
+  const horaCorta = () => new Date().toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' });
+  function escribir(texto, duracion, fijo) {
+    const capa = capas.find(c => c.nombre === 'puntos');
+    if (!capa || !texto) return;
+    clearTimeout(finEscrito);
+    if (duracion) finEscrito = setTimeout(() => {
+      if (enReloj) escribir(horaCorta(), 0, true);
+      else { figura = antesDeEscribir; escrito = ''; }
+    }, duracion);
+    if (texto === escrito && figura === 6) return;
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    c.width = 420; c.height = 150;
+    let cuerpoLetra = 130;
+    const fuente = () => { x.font = `${/[\u2300-\uFFFF]/.test(texto) ? 400 : 700} ${cuerpoLetra}px Consolas, 'Segoe UI Symbol', monospace`; return x.measureText(texto).width; };
+    const signos = [...texto.replace('\uFE0E', '')].length;
+    while (fuente() > 410 && cuerpoLetra > 24) cuerpoLetra -= 4;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+    x.fillText(texto, 210, 78, 416);
+    const p = x.getImageData(0, 0, 420, 150).data, tinta = [];
+    for (let i = 3, n = 0; i < p.length; i += 4, n++) if (p[i] > 120) tinta.push(n);
+    if (!tinta.length) return;
+    const d = capa.datos, a = capa.ancho, tam = 1.55 / 210 * (signos < 3 ? 1.7 : 1);
+    const nuevo = figura !== 6;
+    for (let i = 0, k = 0; i < d.length; i += a, k++) {
+      const n = tinta[Math.floor((k + Math.random()) * 0.61803 % 1 * tinta.length)];
+      const X = (n % 420 - 210 + Math.random()) * tam, Y = (Math.floor(n / 420) - 75 + Math.random()) * tam;
+      d[i + 5] = nuevo ? X : d[i + 7]; d[i + 6] = nuevo ? Y : d[i + 8];
+      d[i + 7] = X; d[i + 8] = Y;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, capa.memoria);
+    gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+    cambio = nuevo ? 1 : 0;
+    if (nuevo) antesDeEscribir = figura;
+    escrito = texto; figura = 6;
+    if (!fijo) pulso();
+  }
+  // Recorre figuras y colores mientras se presenta, y lo deja todo como estaba
+  let demo;
+  function demostrar() {
+    clearInterval(demo);
+    ocultarTarjeta();
+    const antes = figura === 6 ? 0 : figura, tema = gusto.tema, colores = ['violeta', 'dorado', 'rojo', 'verde', 'blanco', 'dorado', 'azul', 'violeta'], pases = [5, 7, 3, 4, 12, 9, 10, 8];
+    let i = 0;
+    const paso = () => {
+      i++;
+      if (i > 9) { clearInterval(demo); clearTimeout(finEscrito); escrito = ''; figura = antes; gusto.tema = tema; }
+      else if (i === 9) { escribir('NIMBO', 1900); gusto.tema = 'azul'; }
+      else { figura = pases[i - 1]; gusto.tema = colores[i - 1]; }
+      document.documentElement.dataset.tema = gusto.tema;
+      pulso();
+    };
+    demo = setInterval(paso, 1900);
+  }
+  // Los fuegos van al final: mientras estallan no se leería nada
+  let segundoActo;
+  function festejar(cual) {
+    clearTimeout(segundoActo);
+    if (cual === 'navidad') aspecto('fondo', 'nieve');
+    const actos = cual === 'navidad' ? [['\u{1F384}\uFE0E', 4500], ['FELIZ', 3000], ['NAVIDAD', 4000]] : [['FELIZ', 3000], [cual, 5000]];
+    const paso = () => {
+      const acto = actos.shift();
+      if (!acto) { celebrar(); return; }
+      escribir(acto[0], acto[1] + 400);
+      segundoActo = setTimeout(paso, acto[1]);
+    };
+    paso();
+  }
+  // Fuegos artificiales: la figura estalla y se recompone
+  let fuga = 0, fiesta;
+  function celebrar() {
+    clearInterval(fiesta);
+    const tema = gusto.tema, colores = ['dorado', 'rojo', 'violeta', 'verde', 'azul'];
+    let i = 0;
+    const paso = () => {
+      if (i === colores.length) { clearInterval(fiesta); gusto.tema = tema; return; }
+      gusto.tema = colores[i++]; fuga = 1; pulso(); efecto('traca');
+    };
+    paso();
+    fiesta = setInterval(paso, 1300);
+  }
+  // Sin nadie hablando, de vez en cuando las partículas dan la hora
+  let ocioso = performance.now();
+  let finDeCuenta = false;
+  // Fracción que queda del temporizador más próximo; -1 si no hay
+  function cuentaAtras() {
+    const a = vivo && gusto.panel !== 'no' && vivo.avisos.find(x => x.tipo === 'temporizador' && x.creado);
+    if (!a) return -1;
+    const fin = Date.parse(a.cuando), total = fin - Date.parse(a.creado);
+    // Los últimos diez segundos, en grande
+    const quedan = Math.ceil((fin - Date.now()) / 1000);
+    if (quedan > 0 && quedan <= 10 && !(turno && !turno.sono)) { finDeCuenta = true; escribir(String(quedan), 1600, true); } else finDeCuenta = false;
+    return fin < Date.now() ? -1 : limitar((fin - Date.now()) / total, 0, 1);
+  }
+  // Tamaño al que va la esfera y segundos que tarda (respiración guiada)
+  let pulmon = 1;
+  const rotulo = $('estado');
+  let tiempo = 0, giro = 0, anterior = performance.now();
+
+  function dibujar(ahora) {
+    requestAnimationFrame(dibujar);
+    // La mitad de fotogramas mientras se prepara la respuesta: ahí el procesador es para la voz
+    const pensando = turno !== null && !turno.sono;
+    // Con otra ventana delante (un juego) o en ahorro, menos fotogramas
+    const pausa = pensando ? 45 : turno ? 29 : !document.hasFocus() ? 62 : gusto.calidad === 'ahorro' ? 45 : 29;
+    if (ahora - anterior < pausa) return;
+    if (gusto.calidad === 'auto' && pausa === 29 && alivio > 0.6 && audio) {
+      medidos++;
+      if (ahora - anterior > 58) lentos++;
+      if (medidos === 90) { if (lentos > 45) { alivio -= 0.15; ajustar(); } medidos = lentos = 0; }
+    }
+    const dt = Math.min((ahora - anterior) / 1000, 0.1);
+    anterior = ahora;
+    leerAudio(dt);
+
+    const e = ESTADOS[!audio ? 'reposo' : pensando ? 'piensa' : turno ? 'habla' : atento() ? 'escucha' : 'espera'];
+    const rotulado = audio && audio.sinMicro && (e === ESTADOS.espera || e === ESTADOS.escucha) ? 'ESCRÍBEME' : e.texto;
+    if (rotulo.textContent !== rotulado) rotulo.textContent = rotulado;
+    const paso = 1 - Math.exp(-dt * 5);
+    for (const c of ['a', 'b']) for (let i = 0; i < 3; i++) {
+      const tono = TEMAS[gusto.tema];
+      // El tema conserva el brillo propio de cada estado
+      const meta = tono ? tono[c === 'a' ? 0 : 1][i] * Math.max(...e[c]) : e[c][i];
+      ahora3[c][i] += (meta - ahora3[c][i]) * paso;
+    }
+    ahora3.ritmo += (e.ritmo - ahora3.ritmo) * paso;
+    ahora3.luz += (e.luz - ahora3.luz) * paso;
+    ahora3.encendido = quieto.matches ? e.encendido
+      : ahora3.encendido + limitar(e.encendido - ahora3.encendido, -dt * 0.5, dt * 0.55);
+    const calma = quieto.matches ? 0.25 : 1;
+    tiempo += dt * calma;
+    giro += dt * calma * (ahora3.ritmo + voz * 4);
+    for (let i = 0; i < 3; i++) ondas[i] += dt * 0.9;
+    // Si pensar se alarga, la esfera se abre en un anillo
+    const meta = figura === 0 && pensando && ahora - turno.inicio > 700 ? 1 : figura;
+    mezcla = quieto.matches ? 1 : Math.min(1, mezcla + dt * 0.9);
+    if (enReloj && !finDeCuenta && figura === 6 && escrito !== horaCorta() && /^\d\d?:\d\d$/.test(escrito)) escribir(horaCorta(), 0, true);
+    cambio = Math.min(1, cambio + dt * 1.8);
+    fuga = quieto.matches ? 0 : fuga * Math.exp(-dt * 1.9);
+    if (turno || !audio || gusto.reposo === 'no') ocioso = ahora;
+    else if (figura === 0 && ahora - ocioso > 180000) { ocioso = ahora - 90000; escribir(horaCorta(), 8000, true); }
+    letras += ((formaB === 6 ? 1 : 0) - letras) * (1 - Math.exp(-dt * 4));
+    if (mezcla === 1 && formaB !== meta) { formaA = formaB; formaB = meta; mezcla = 0; }
+    const cielo = vivo && vivo.tiempo ? vivo.tiempo.cielo_ahora : '';
+
+    if (!capas.length) return;
+    // Con los ajustes abiertos, la esfera se aparta para que se vean los cambios
+    corrido += ((dialogo.open && ancho > 1000 ? 360 : 0) - corrido) * (1 - Math.exp(-dt * 6));
+    const mini = alto <= 420, pie = mini ? 56 : ancho <= 720 ? 100 : 70;
+    if (!turno) pecho = [1, 2];
+    pulmon += limitar(pecho[0] - pulmon, -dt * 0.6 / pecho[1], dt * 0.6 / pecho[1]);
+    const respiro = 0.5 - 0.5 * Math.cos(tiempo * TAU / 5.5);
+    const radio = Math.max(40, Math.min(ancho - corrido * 2, alto - pie) * (mini ? 0.3 : 0.275)) * (0.97 + respiro * 0.03 + voz * 0.12) * pulmon;
+    const valores = {
+      pantalla: [ancho, alto], centro: [ancho / 2 - corrido, (alto - pie) / 2], R: radio, t: tiempo, giro, voz, agudos, escala,
+      luz: Math.min(1.25, ahora3.luz + respiro * 0.12 + voz * 0.35), encendido: ahora3.encendido,
+      formaA, formaB, mezcla, letras, cambio, fuga, cuenta: cuentaAtras(), clima: /nieve/.test(cielo) ? 2 : /lluvia|chubasco|llovizna|tormenta/.test(cielo) ? 1 : 0,
+      colorA: ahora3.a, colorB: ahora3.b, ondas, espectro: espectro.subarray(0, BARRAS / 2)
+    };
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const c of capas) {
+      gl.useProgram(c.programa);
+      for (const u in c.lugares) {
+        const v = valores[u];
+        if (u === 'espectro') gl.uniform1fv(c.lugares[u], v);
+        else if (typeof v === 'number') gl.uniform1f(c.lugares[u], v);
+        else gl[`uniform${v.length}fv`](c.lugares[u], v);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.memoria);
+      for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+      let salto = 0;
+      for (const [lugar, n] of c.campos) {
+        gl.enableVertexAttribArray(lugar);
+        gl.vertexAttribPointer(lugar, n, gl.FLOAT, false, c.ancho * 4, salto * 4);
+        salto += n;
+      }
+      gl.drawArrays(c.modo, 0, c.total);
+    }
+  }
+
+  // La primera vez: idioma, nombre, ciudad y clave
+  async function darBienvenida() {
+    const b = $('bienvenida'), f = b.querySelector('form'), c = f.elements, salida = b.querySelector('.resultado');
+    const suyo = navigator.language.slice(0, 2);
+    if (!IDIOMA.elegido && suyo !== IDIOMA.idioma && [...c.idioma.options].some(o => o.value === suyo)) {
+      await pedirAjustes({ accion: 'idioma', idioma: suyo });
+      return location.reload();
+    }
+    c.idioma.value = IDIOMA.idioma;
+    try { c.trato.value = sessionStorage.getItem('trato') || ''; c.ciudad.value = sessionStorage.getItem('ciudad') || ''; } catch (e) { /* vacíos */ }
+    c.idioma.addEventListener('change', async () => {
+      try { sessionStorage.setItem('trato', c.trato.value); sessionStorage.setItem('ciudad', c.ciudad.value); } catch (e) { /* se escribirán otra vez */ }
+      await pedirAjustes({ accion: 'idioma', idioma: c.idioma.value });
+      location.reload();
+    });
+    const acabar = async () => { await pedirAjustes({ accion: 'estrenar' }); b.close(); };
+    b.addEventListener('cancel', () => pedirAjustes({ accion: 'estrenar' }).catch(() => {}));
+    b.querySelector('.luego').addEventListener('click', () => acabar().catch(e => { salida.textContent = motivo(e); }));
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const boton = f.querySelector('.principal');
+      boton.disabled = true;
+      salida.className = 'resultado';
+      salida.textContent = 'Comprobando…';
+      try {
+        await pedirAjustes({ accion: 'perfil', trato: c.trato.value, ciudad: c.ciudad.value });
+        if (c.clave.value.trim()) await pedirAjustes({ accion: 'ia', clave: c.clave.value.trim() });
+        c.clave.value = '';
+        await acabar();
+      } catch (err) {
+        salida.classList.add('mal');
+        salida.textContent = motivo(err);
+      } finally { boton.disabled = false; }
+    });
+    b.showModal();
+  }
+  if (IDIOMA.nuevo) darBienvenida().catch(() => {});
+  try { if (sessionStorage.getItem('ajustes')) { sessionStorage.removeItem('ajustes'); abrirAjustes('general'); } } catch (e) { /* no pasa nada */ }
+
+  const reloj = $('reloj');
+  function ponerHora() {
+    const d = new Date();
+    reloj.firstChild.textContent = d.toLocaleTimeString(LOCAL, { hour: '2-digit', minute: '2-digit' });
+    reloj.lastChild.textContent = d.toLocaleDateString(LOCAL, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+    setTimeout(ponerHora, 60050 - Date.now() % 60000);
+  }
+  ponerHora();
+  prepararGrafica();
+  ajustar();
+  requestAnimationFrame(dibujar);
+
+  // Las palmadas abren la página con ?autostart=1. Se quita de la dirección para que
+  // recargar no vuelva a encender el micrófono sin pedirlo.
+  if (new URLSearchParams(location.search).get('autostart') === '1') {
+    history.replaceState(null, '', location.pathname);
+    activar();
+  }
+})();
+</script>
+</body>
+</html>

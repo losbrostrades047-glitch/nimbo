@@ -1,0 +1,78 @@
+# Inglés -> la frase que ya entiende el programa. {t}: fecha u hora; {d}: duración; {1}, {2}: lo capturado.
+(?:hello|hi|hey|good evening)(?: there)?	hola
+good morning	buenos días
+good afternoon	buenas tardes
+(?:thanks|thank you)(?: very much| so much| a lot)?	gracias
+(?:good ?bye|bye|bye bye|see you|see you later|good night|go to sleep|thats all)	adiós
+(?:who are you|whats your name)	quién eres
+(?:help|what can you do|what do you do)	qué puedes hacer
+(?:what time is it|whats the time|tell me the time)(?: now)?	qué hora es
+(?:what day is it|whats the date|what date is it|whats todays date)(?: today)?	qué día es hoy
+(?:set |start |put on )?(?:an? |the )?timer(?: for)? ?{d}	pon un temporizador de {d}
+(?:set |start )?(?:an? )?{d} timer	pon un temporizador de {d}
+(?:set |create |put )?(?:an? |the |my )?alarm ?{t}	pon una alarma {t}
+wake me(?: up)? ?{t}	pon una alarma {t}
+(?:please )?remind me ?{t} (?:to |about |that )?(.+)	recuérdame {1} {t}
+(?:please )?remind me (?:to |about |that )?(.+?) ?{t}	recuérdame {1} {t}
+(?:call|phone|ring) me(?: back)? ?{t}	llámame {t}
+(?:call|phone|ring) me(?: on my (?:phone|mobile))?	llámame
+(?:cancel|stop|delete) (?:the |my )?timer	cancela el temporizador
+(?:cancel|stop|delete) (?:the |my )?alarm	cancela la alarma
+(?:cancel|delete|clear) all(?: the| my)? (?:alarms|timers|reminders)	cancela todas las alarmas
+(?:(?:what|which) (?:alarms|reminders|timers) (?:do i have|are set|are there)|(?:show |list |tell me )?my (?:alarms|reminders|timers))	qué alarmas tengo
+(?:add|put) (.+?) (?:to|on|in) (?:the |my )?(?:shopping|grocery)(?: list)?	añade {1} a la compra
+(?:add|put) (.+?) (?:to|on|in) (?:the |my )?(?:to ?do|tasks?)(?: list)?	añade {1} a la lista de tareas
+(?:add|put) (.+?) (?:to|on|in) (?:the |my )?homework(?: list)?	añade {1} a la lista de deberes
+(?:(?:whats|what do i have) (?:on|in) |read |show )?(?:the |my )?(?:shopping|grocery) list	qué hay en la compra
+(?:(?:whats|what do i have) (?:on|in) |read |show )?(?:the |my )?(?:to ?do list|task list|tasks)	qué hay en la lista de tareas
+(?:remove|delete|take|cross|tick) (.+?) (?:from|off|off of)(?: the| my)? (?:shopping|grocery)(?: list)?	quita {1} de la compra
+(?:remove|delete|take|cross|tick) (.+?) (?:from|off|off of)(?: the| my)? (?:to ?do|tasks?)(?: list)?	quita {1} de la lista de tareas
+(?:clear|empty) (?:the |my )?(?:shopping|grocery) list	vacía la compra
+(?:whats|hows) the (?:weather|temperature|forecast)(?: like)?(?: today| now)?	qué tiempo hace
+(?:whats|hows) the (?:weather|forecast)(?: like)?(?: going to be)? (?:for )?tomorrow	qué tiempo hará mañana
+(?:whats|hows) the (?:weather|temperature|forecast)(?: like)?(?: today| now)? in (.+?)(?: today| now)?	qué tiempo hace en {1}
+(?:whats|hows) the (?:weather|forecast)(?: like)? in (.+) tomorrow	qué tiempo hará mañana en {1}
+(?:whats|hows) the (?:weather|forecast)(?: like)? tomorrow in (.+)	qué tiempo hará mañana en {1}
+(?:will it rain|is it going to rain)(?: today)?	qué tiempo hace
+(?:will it rain|is it going to rain) tomorrow	qué tiempo hará mañana
+(?:the )?weather	qué tiempo hace
+(?:(?:tell me |read |whats |whats in )?(?:the )?(?:latest )?(?:news|headlines))(?: today)?	noticias
+(?:latest )?(?:news|headlines) (?:about|on) (.+)	noticias de {1}
+(?:turn (?:the )?volume up|turn up the volume|turn it up|volume up|louder)	sube el volumen
+(?:turn (?:the )?volume down|turn down the volume|turn it down|volume down|quieter)	baja el volumen
+(?:set |turn |put )?(?:the )?volume (?:to |at )?(\d{1,3})(?: ?%| percent)?	pon el volumen al {1}
+(?:mute|mute the (?:sound|computer|volume))	silencia
+unmute	quita el silencio
+(?:pause|stop)(?: the)? (?:music|song)|pause	pausa
+(?:resume|continue)(?: the)? ?(?:music|song)?	sigue con la música
+(?:next|skip)(?: the| this)?(?: song| track)?	siguiente canción
+(?:previous|last)(?: the)?(?: song| track)	canción anterior
+(?:whats playing|what song is this|what is this song)	qué suena
+play (?:some )?music	pon música
+play (.+?) on youtube	pon {1} en youtube
+play (.+?)(?: on spotify)?	pon {1} en spotify
+open (?:the )?calculator	abre la calculadora
+open (?:the )?notepad	abre el bloc de notas
+open (?:the )?(?:file )?explorer	abre el explorador
+open (?:the )?settings	abre ajustes
+open (.+?) on (?:the|my) (?:phone|mobile)	abre {1} en el móvil
+open (.+)	abre {1}
+search (?:for )?(.+?) on (youtube|amazon|ebay|vinted|aliexpress|netflix|twitch|wikipedia)	busca {1} en {2}
+search (youtube|amazon|ebay|vinted|aliexpress|netflix|twitch|wikipedia) for (.+)	busca {2} en {1}
+(?:hows the battery|whats the battery(?: level)?|battery(?: level)?|how much battery (?:do i have|is left))	cuánta batería tengo
+(?:how much (?:ram|memory) (?:do i have|am i using|is free))	cuánta ram tengo
+(?:take a |make a )?screenshot	haz una captura
+lock (?:the |my )?(?:computer|pc|screen)	bloquea el pc
+(?:roll|throw) (?:a |the )?dice?	tira un dado
+(?:flip|toss) a coin|heads or tails	cara o cruz
+(?:repeat|repeat that|say that again|say it again)	repite
+(?:do not|dont) disturb(?: me)?(?: for)? ?{d}	no me molestes durante {d}
+(?:do not|dont) disturb(?: me)?	no me molestes
+(?:stop|be quiet|quiet|shut up|silence|enough)	para
+(?:turn on|switch on)(?: the| my)? (?:torch|flashlight|flash light)|(?:torch|flashlight) on	enciende la linterna
+(?:turn off|switch off)(?: the| my)? (?:torch|flashlight|flash light)|(?:torch|flashlight) off	apaga la linterna
+(?:send (?:a |an )?)?(?:whatsapp|whatsapp message)(?: to)? (.+?) (?:saying|that says|to say)(?: that)? (.+)	manda un whatsapp a {1} diciendo {2}
+(?:send (?:a |an )?)?(?:text|sms|text message)(?: to)? (.+?) (?:saying|that says|to say)(?: that)? (.+)	manda un sms a {1} diciendo {2}
+(?:take me|navigate|directions|get directions|drive) to (.+)	llévame a {1}
+(?:lets|let us) talk	vamos a hablar
+(?:call|phone|ring) (?:my )?(.+)	llama a {1}

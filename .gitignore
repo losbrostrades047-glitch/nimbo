@@ -1,0 +1,21 @@
+# Datos personales y claves: nunca al repositorio
+.env
+.ajustes.json
+.mivoz.json
+.palmadas.json
+.movil/
+memoria/
+inbox/
+proyectos/
+copias/
+*.log
+.*.json
+
+# Se descarga o se fabrica
+.venv/
+.herramientas-android/
+movil/obra/
+voces/*.onnx
+*.apk
+*.idsig
+__pycache__/

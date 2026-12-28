@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="hablar" android:icon="@drawable/micro" android:shortcutShortLabel="@string/hablar">
+    <intent android:action="es.nimbo.movil.HABLAR" android:targetPackage="es.nimbo.movil" android:targetClass="es.nimbo.movil.Principal"/></shortcut>
+  <shortcut android:shortcutId="llamar" android:icon="@drawable/micro" android:shortcutShortLabel="@string/llamar">
+    <intent android:action="es.nimbo.movil.LLAMAR" android:targetPackage="es.nimbo.movil" android:targetClass="es.nimbo.movil.Principal"/></shortcut>
+  <shortcut android:shortcutId="hoy" android:icon="@drawable/micro" android:shortcutShortLabel="@string/hoy">
+    <intent android:action="es.nimbo.movil.HOY" android:targetPackage="es.nimbo.movil" android:targetClass="es.nimbo.movil.Principal"/></shortcut>
+  <shortcut android:shortcutId="pc" android:icon="@drawable/micro" android:shortcutShortLabel="@string/pc">
+    <intent android:action="es.nimbo.movil.PC" android:targetPackage="es.nimbo.movil" android:targetClass="es.nimbo.movil.Principal"/></shortcut>
+</shortcuts>
